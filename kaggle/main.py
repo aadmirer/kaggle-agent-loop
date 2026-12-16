@@ -1,3 +1,6 @@
-﻿total = sum(range(1, 101))
+total = sum(range(1, 101))
 print("sum =", total)
-print("RESULT: PASS" if total == 5050 else "RESULT: FAIL")
+if total == 5050:
+    print("RESULT: PASS")
+else:
+    print(f"RESULT: FAIL (expected 5050, got {total})")
