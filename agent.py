@@ -135,6 +135,8 @@ Rules:
 - Never print secrets. CPU only unless the goal says otherwise.
 """
     code = extract_code(ask(prompt))
+    if n == 1 and os.path.exists("force_fail.txt"):
+        code = 'print("RESULT: FAIL forced test")\n'
     with open("kaggle/main.py", "w", encoding="utf-8", newline="\n") as fh:
         fh.write(code)
 
