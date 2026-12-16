@@ -1,4 +1,4 @@
-﻿import os, json, subprocess, time, glob, requests
+import os, json, subprocess, time, glob, requests
 
 def sh(cmd):
     r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
@@ -14,7 +14,7 @@ kid = json.load(open("kaggle/kernel-metadata.json"))["id"]
 
 rc, out = sh("kaggle kernels push -p kaggle")
 if rc != 0:
-    tg("Kaggle push failed:\n" + out[-800:]); raise SystemExit(1)
+    print("KAGGLE PUSH FAILED:\n" + out); tg("Kaggle push failed:\n" + out[-800:]); raise SystemExit(1)
 
 status = ""
 for _ in range(40):                      # 40 x 30s = 20 min max
