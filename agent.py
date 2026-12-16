@@ -21,7 +21,7 @@ def tg(msg):
         except Exception as e:
             print("telegram failed:", e)
 
-def pick_model():
+def pick_model(exclude=None):
     m = os.environ.get("GEMINI_MODEL")
     if m:
         return m
@@ -29,6 +29,7 @@ def pick_model():
                      headers={"x-goog-api-key": KEY}, timeout=30)
     names = [x["name"].split("/")[-1] for x in r.json().get("models", [])
              if "generateContent" in x.get("supportedGenerationMethods", [])]
+    names = [n for n in names if n != exclude]
     stable = [n for n in names if re.fullmatch(r"gemini-[\d.]+-flash", n)]
     stable.sort(key=lambda n: [int(p) for p in re.findall(r"\d+", n)], reverse=True)
     if stable:
@@ -42,18 +43,30 @@ MODEL = pick_model()
 print("Using model:", MODEL)
 
 def ask(prompt):
-    for i in range(4):
-        r = requests.post(f"{G}/models/{MODEL}:generateContent",
-                          headers={"x-goog-api-key": KEY},
-                          json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=180)
+    global MODEL
+    last = None
+    for i in range(6):
+        try:
+            r = requests.post(f"{G}/models/{MODEL}:generateContent",
+                              headers={"x-goog-api-key": KEY},
+                              json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=180)
+        except requests.RequestException as e:
+            last = str(e); print("network error:", e); time.sleep(20); continue
         if r.status_code == 429:
-            print("rate limited, waiting 65s")
-            time.sleep(65)
+            print("rate limited, waiting 65s"); time.sleep(65); continue
+        if r.status_code >= 500:
+            last = f"{r.status_code}"
+            wait = 15 * (i + 1)
+            print(f"Gemini {r.status_code}, retry in {wait}s")
+            time.sleep(wait)
+            if i == 2:
+                alt = pick_model(exclude=MODEL)
+                if alt:
+                    print("switching model to", alt); MODEL = alt
             continue
         r.raise_for_status()
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    raise RuntimeError("Gemini rate limit persisted")
-
+    raise RuntimeError("Gemini failed after retries: " + str(last))
 def extract_code(t):
     m = re.search(r"```(?:python)?\n(.*?)```", t, re.S)
     return (m.group(1) if m else t).strip() + "\n"
