@@ -1,0 +1,5 @@
+﻿.env
+kaggle.json
+*.key
+__pycache__/
+*.log

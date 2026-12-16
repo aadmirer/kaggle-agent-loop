@@ -1,0 +1,13 @@
+﻿{
+  "id": "admirer1/agent-loop-run",
+  "title": "agent-loop-run",
+  "code_file": "main.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}
