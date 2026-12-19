@@ -1,5 +1,5 @@
 # Goal
-Write results to the file /kaggle/working/report.json.
+Compute all primes below 10000.
 
 # Pass condition
-Print RESULT: PASS only if report.json exists, is valid JSON, and has exactly three keys: "count" (number of primes below 10000), "largest" (largest such prime) and "sum" (their sum, which must be 5736396). Otherwise print RESULT: FAIL.
+Print RESULT: PASS only if the count is exactly 1229 and the largest prime is 9973, and print both numbers. Otherwise print RESULT: FAIL.
