@@ -117,6 +117,9 @@ for n in range(1, MAX_TRIES + 1):
         break
     prompt = f"""You write ONE Python script that runs on a Kaggle notebook kernel.
 
+PERMANENT RULES (always follow, highest priority):
+{read('rules.md')}
+
 GOAL (success criteria are authoritative):
 {goals}
 

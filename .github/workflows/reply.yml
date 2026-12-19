@@ -16,10 +16,16 @@ jobs:
         env:
           BODY: ${{ github.event.comment.body }}
         run: |
-          printf '\n- USER GUIDANCE (%s UTC): %s\n' "$(date -u +'%Y-%m-%d %H:%M')" "$(printf '%s' "$BODY" | tr '\r\n' '  ')" >> progress.md
+          CLEAN=$(printf '%s' "$BODY" | tr '\r\n' '  ')
+          if printf '%s' "$CLEAN" | grep -qi '^ *rule:'; then
+            TEXT=$(printf '%s' "$CLEAN" | sed -E 's/^ *[Rr][Uu][Ll][Ee]: *//')
+            printf -- '- %s\n' "$TEXT" >> rules.md
+          else
+            printf '\n- USER GUIDANCE (%s UTC): %s\n' "$(date -u +'%Y-%m-%d %H:%M')" "$CLEAN" >> progress.md
+          fi
           git config user.name "agent-bot"
           git config user.email "agent-bot@users.noreply.github.com"
-          git add progress.md
+          git add progress.md rules.md
           git commit -m "user guidance from issue comment"
           git pull --rebase
           git push
