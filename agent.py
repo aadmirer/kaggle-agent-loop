@@ -342,6 +342,89 @@ def _report():
     print(txt); tg(txt)
 atexit.register(_report)
 
+PRE_REJECTS = 0
+
+def _verdict(txt):
+    u = (txt or "").upper()
+    if "VERDICT: REJECTED" in u:
+        return False
+    if "VERDICT: APPROVED" in u:
+        return True
+    return None
+
+def _second(prompt):
+    for name, fn in (("cloudflare", fb_cloudflare), ("openrouter", fb_openrouter)):
+        if name in SKIP:
+            continue
+        txt = fn(prompt[:20000])
+        if txt:
+            return txt, name
+    return None, None
+
+def prereview(goals_txt, code):
+    """Review the code BEFORE the Kaggle run. Returns (True/False/None, text)."""
+    prompt = f"""You are a strict senior code reviewer. This script has NOT been run yet.
+Find real defects that would make it fail or pass falsely: data leakage, hardcoded answers,
+a pass condition that is not truly checked, missing output files, wrong file paths, wrong row counts,
+unhandled imports. Do not nitpick style.
+
+GOAL AND PASS CONDITION:
+{goals_txt[:2500]}
+
+PERMANENT RULES:
+{read('rules.md')[:1000]}
+
+SCRIPT:
+{code[:9000]}
+
+Reply with a short numbered list of real defects (or "none"), then on the LAST line exactly
+VERDICT: APPROVED or VERDICT: REJECTED."""
+    t0 = time.time()
+    txt = groq_chat(prompt, 900)
+    _rec("pre-review", "groq", time.time() - t0, "unavailable" if not txt else str(_verdict(txt)))
+    if not txt:
+        return None, "pre-reviewer unavailable"
+    return _verdict(txt), txt
+
+def review(goals_txt, code, log_tail):
+    """Post-run review: clause-by-clause with log evidence, then a second model family."""
+    prompt = f"""You are a strict reviewer. A script claims RESULT: PASS on a Kaggle run.
+Check EVERY clause of the pass condition separately. For each clause write one line:
+CLAUSE k: OK or FAIL - evidence: quote the exact log line or code line that proves it.
+If you cannot quote evidence from the log or code, mark that clause FAIL.
+Also FAIL the whole thing if the script hardcodes results, leaks held-out data, or only prints PASS without checking.
+
+GOAL AND PASS CONDITION:
+{goals_txt[:2500]}
+
+PERMANENT RULES:
+{read('rules.md')[:1000]}
+
+SCRIPT:
+{code[:9000]}
+
+RUN LOG (tail):
+{log_tail[-3000:]}
+
+Finish with exactly one last line: VERDICT: APPROVED or VERDICT: REJECTED."""
+    t0 = time.time()
+    txt = groq_chat(prompt, 1500)
+    v = _verdict(txt)
+    _rec("review", "groq", time.time() - t0, "unavailable" if not txt else str(v))
+    if v is None:
+        return None, "reviewer unavailable or unclear: " + (txt or "")[:300]
+    if v is False:
+        return False, "GROQ REJECTED:\n" + txt
+    t1 = time.time()
+    txt2, who = _second(prompt)
+    if txt2 is None:
+        return True, txt + "\n[second reviewer unavailable]"
+    v2 = _verdict(txt2)
+    _rec("review 2", who, time.time() - t1, str(v2))
+    if v2 is False:
+        return False, who.upper() + " REJECTED:\n" + txt2
+    return True, txt + "\n[second reviewer " + who + ": " + ("approved" if v2 else "unclear") + "]"
+
 kid = json.loads(read("kaggle/kernel-metadata.json"))["id"]
 goals = read("goals.md")
 last_tail = ""
@@ -379,7 +462,14 @@ Rules:
     with open("kaggle/main.py", "w", encoding="utf-8", newline="\n") as fh:
         fh.write(code)
 
-    ok, log = run_kaggle(kid)
+    ok, log = True, ""
+    pre_ok, pre_txt = prereview(goals, code)
+    if pre_ok is False and PRE_REJECTS < 2:
+        PRE_REJECTS += 1
+        log = "PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):\n" + pre_txt
+        print(log[:800])
+    else:
+        ok, log = run_kaggle(kid)
     tail = "\n".join(log.splitlines()[-200:])
     passed = ok and "RESULT: PASS" in log
     note = ""
