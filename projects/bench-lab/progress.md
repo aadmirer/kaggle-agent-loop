@@ -8,3 +8,5 @@
 - 2026-12-19 12:09 UTC attempt 2/5 (council-solo:gemini): FAIL
 
 - 2026-12-19 12:34 UTC attempt 3/5 (council:gemini+groq judge=fallback): PASS
+
+- 2026-12-19 12:36 UTC optimize round 1/2 (groq): 550s -> n/as reverted (not PASS or not >5% faster)
