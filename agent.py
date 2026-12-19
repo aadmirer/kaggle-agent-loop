@@ -345,7 +345,7 @@ atexit.register(_report)
 PRE_REJECTS = 0
 
 def _verdict(txt):
-    u = (txt or "").upper()
+    u = (txt or "").upper().replace("*", "").replace("`", "")
     if "VERDICT: REJECTED" in u:
         return False
     if "VERDICT: APPROVED" in u:
@@ -377,8 +377,7 @@ PERMANENT RULES:
 SCRIPT:
 {code[:9000]}
 
-Reply with a short numbered list of real defects (or "none"), then on the LAST line exactly
-VERDICT: APPROVED or VERDICT: REJECTED."""
+Reply with exactly one first line: VERDICT: APPROVED or VERDICT: REJECTED. Then a numbered list of real defects (or "none"), max 150 words."""
     t0 = time.time()
     txt = groq_chat(prompt, 2000)
     _rec("pre-review", "groq", time.time() - t0, "unavailable" if not txt else str(_verdict(txt)))
