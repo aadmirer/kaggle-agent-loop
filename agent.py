@@ -304,23 +304,41 @@ def commit(msg):
 
 import atexit
 STATS = []
-_ask, _review, _diag, _rk = ask, review, diagnose, run_kaggle
+def _rec(phase, who, secs, note=""):
+    STATS.append((globals().get("n", 0), phase, who, round(secs, 1), note))
+_sh, _ask, _review, _diag, _rk = sh, ask, review, diagnose, run_kaggle
+def sh(cmd):
+    t = time.time(); r = _sh(cmd); d = time.time() - t
+    if cmd.startswith("kaggle kernels push"): _rec("kaggle push", "kaggle", d)
+    elif cmd.startswith("kaggle kernels output"): _rec("kaggle download", "kaggle", d)
+    elif cmd.startswith("git push") or cmd.startswith("git pull"): _rec("git sync", "github", d)
+    return r
 def ask(prompt):
     t = time.time(); text, w = _ask(prompt)
-    STATS.append(("write", w, round(time.time() - t, 1), f"{len(text)} chars")); return text, w
+    _rec("write code", w, time.time() - t, f"{len(text)} chars"); return text, w
 def review(g, c, l):
     t = time.time(); a, x = _review(g, c, l)
-    STATS.append(("review", "groq", round(time.time() - t, 1), {True: "approved", False: "rejected", None: "unavailable"}[a])); return a, x
+    _rec("review", "groq", time.time() - t, {True: "approved", False: "rejected", None: "unavailable"}[a]); return a, x
 def diagnose(g, c, l):
     t = time.time(); d = _diag(g, c, l)
-    STATS.append(("diagnose", "groq", round(time.time() - t, 1), f"{len(d)} chars")); return d
+    _rec("diagnose", "groq", time.time() - t, f"{len(d)} chars"); return d
 def run_kaggle(k):
-    t = time.time(); ok, log = _rk(k)
-    STATS.append(("kaggle", "kaggle", round(time.time() - t, 1), "ok" if ok else "failed")); return ok, log
+    t = time.time(); ok, log = _rk(k); tot = time.time() - t
+    cur = globals().get("n", 0)
+    sub = sum(s[3] for s in STATS if s[0] == cur and s[1] in ("kaggle push", "kaggle download"))
+    _rec("kaggle queue+run", "kaggle", tot - sub, "ok" if ok else "failed"); return ok, log
 T0 = time.time()
 def _report():
-    lines = [f"{s[0]:9}{s[1]:12}{s[2]:>7}s  {s[3]}" for s in STATS]
-    txt = "BENCH total %.0fs\n" % (time.time() - T0) + "\n".join(lines)
+    out = ["TIMING REPORT  total %.0fs" % (time.time() - T0), "%-3s %-17s %-11s %8s  %s" % ("#", "step", "who", "seconds", "note")]
+    for s in STATS:
+        out.append("%-3s %-17s %-11s %8s  %s" % s)
+    by_phase, by_who = {}, {}
+    for s in STATS:
+        by_phase[s[1]] = by_phase.get(s[1], 0) + s[3]
+        by_who[s[2]] = by_who.get(s[2], 0) + s[3]
+    out.append("BY STEP:  " + ", ".join(f"{k} {v:.0f}s" for k, v in sorted(by_phase.items(), key=lambda x: -x[1])))
+    out.append("BY MODEL: " + ", ".join(f"{k} {v:.0f}s" for k, v in sorted(by_who.items(), key=lambda x: -x[1])))
+    txt = "\n".join(out)
     print(txt); tg(txt)
 atexit.register(_report)
 
