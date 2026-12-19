@@ -1,5 +1,5 @@
 # HANDOFF - kaggle-agent-loop
-Generated: 2026-12-19 11:35 UTC / 2026-12-19 17:05 IST | commit 11ce75d
+Generated: 2026-12-19 11:50 UTC / 2026-12-19 17:20 IST | commit bcb7a3b
 
 ## 0. INSTRUCTIONS TO THE NEW CLAUDE
 ```
@@ -129,6 +129,8 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 - 2026-12-19 10:25 UTC attempt 1/5 (gemini): PASS
 
+- 2026-12-19 11:39 UTC attempt 1/5 (gemini): PASS
+
 ## 4. RULES
 # Permanent rules (the agent reads this in full on every attempt)
 - Free tools and services only. Never add paid APIs or paid tiers.
@@ -139,6 +141,9 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 ## 5. LAST 15 COMMITS
 ```
+bcb7a3b | 2026-12-19 17:19 | Add council/debate + optimizer (opt-in) and bench-lab stress-test project
+61a7d14 | 2026-12-19 11:39 | agent attempt 1: PASS
+d5e325f | 2026-12-19 11:35 | chore: refresh HANDOFF.md [skip ci]
 11ce75d | 2026-12-19 17:05 | Restructure: docs/, projects/, tools/, HANDOFF.md + handoff workflow
 c176da6 | 2026-12-19 16:08 | Update rules.md
 bda44eb | 2026-12-19 16:07 | Update rules.md
@@ -151,9 +156,6 @@ c40ca5a | 2026-12-19 15:50 | Fewer Gemini retries; Cloudflare reviewer uses a di
 75dbc55 | 2026-12-19 09:41 | agent attempt 1: PASS
 fc5467f | 2026-12-19 15:09 | Pre-review: more tokens so Groq can finish reasoning
 b1da653 | 2026-12-19 08:58 | agent attempt 2: PASS
-ff81916 | 2026-12-19 08:55 | agent attempt 1: FAIL
-56bd57e | 2026-12-19 14:21 | Review: fall back to second reviewer when Groq is unavailable
-4cbba4a | 2026-12-19 08:43 | agent attempt 2: PASS
 ```
 
 ## 6. REPO TREE
@@ -165,6 +167,7 @@ context/
 docs/
   archive/
   ARCHITECTURE.md
+  COUNCIL.md
   HANDOFF_GUIDE.md
   HOW_IT_WORKS.md
   PROJECT.md
@@ -175,17 +178,23 @@ kaggle/
   main.py
 projects/
   _template/
+  bench-lab/
   README.md
 tools/
   handoff.ps1
   new_project.ps1
   update_handoff.py
+  wire_council.py
   wire_projects.py
 .gitignore
 agent.py
+council.py
 goals.md
 HANDOFF.md
 progress.md
 README.md
 rules.md
 ```
+
+## 7. OTHER PROJECTS (last progress line)
+- bench-lab: ```
