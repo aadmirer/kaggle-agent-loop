@@ -1,5 +1,8 @@
 # Scorecard (fill after each run)
 
+v1 (2026-12-19): PASS attempt 3/5, 58 min total, TOTAL_SECONDS 550. Council debate had no effect (reviewers saw a cut-off script), optimizer got no gain.
+v2: tougher goal (baseline check, <= 900 s) + full-script review. Compare against v1.
+
 ```
 run date            :
 attempts used (n/5) :

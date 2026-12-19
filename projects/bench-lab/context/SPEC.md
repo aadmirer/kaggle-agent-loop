@@ -35,7 +35,7 @@ mean_ranks = average rank per model. scipy.stats.friedmanchisquare(*[one list pe
 On breast_cancer evaluate Linear and RF twice through the same code path. Compare the primary mean metric: abs difference < 1e-9 for both -> reproducible = true.
 
 ## report.json
-{"datasets": {name: {"task": str, "n_rows": int, "best_model": str, "best_value": float}},
+{"datasets": {name: {"task": str, "n_rows": int, "best_model": str, "best_value": float, "baseline": float, "models_below_baseline": [str]}},
  "mean_ranks": {model: float}, "friedman_statistic": float, "friedman_pvalue": float,
  "best_per_dataset": {name: model}, "total_seconds": float, "reproducible": bool}
 
@@ -45,8 +45,11 @@ Markdown: best model per dataset (with value) and a mean-rank table.
 ## ranks.png
 matplotlib with Agg backend; bar chart of mean ranks per model; savefig dpi 120 to /kaggle/working/ranks.png.
 
+## Baseline
+DummyRegressor(strategy="mean") / DummyClassifier(strategy="prior") evaluated with the same outer CV and the same primary metric. A model is "below baseline" if its mean is worse than the baseline (higher RMSE / lower accuracy). The list must be empty for every dataset.
+
 ## Time guard
-t0 = time.time() at start. Call check_time() before each model evaluation; if elapsed > 7000 s print RESULT: FAIL (time guard) and exit.
+t0 = time.time() at start. Call check_time() before each model evaluation; if elapsed > 850 s print RESULT: FAIL (time guard) and exit. Target: as fast as possible (TOTAL_SECONDS <= 900).
 Print TOTAL_SECONDS=<float> before the CHECKS block.
 
 ## Final validation (self-check, not just a print)

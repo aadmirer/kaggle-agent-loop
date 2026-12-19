@@ -18,7 +18,7 @@ Numbered list, max 12 items, each with the concrete fix. If there is nothing rea
 TASK (rules and goal):
 {spec}
 
-SCRIPT:
+SCRIPT (line-numbered as "N| code"; the numbers are not part of the code; cite line numbers):
 {code}
 """
 
@@ -46,6 +46,25 @@ TASK (rules and goal):
 
 {cands}
 """
+
+
+def _num(code):
+    return "\n".join(f"{i + 1:4d}| {ln}" for i, ln in enumerate(code.splitlines()))
+
+
+def _others(names, author):
+    """Other providers, large-context first (Groq last), so long prompts are never cut."""
+    return [n for n in JUDGE_ORDER if n in names and n != author]
+
+
+def _ask_any(call, order, prompt):
+    for n in order:
+        if n == "groq" and len(prompt) > 16000:
+            continue  # Groq cannot take it whole; a cut prompt gives bogus findings
+        t = call(n, prompt)
+        if t and t.strip():
+            return t.strip(), n
+    return "", None
 
 
 def _ok(code):
@@ -84,12 +103,12 @@ def run(prompt, spec, call, names, extract, size=3, log=print):
         return {"text": "```python\n" + cands[a] + "```", "label": f"council-solo:{a}", "transcript": "\n".join(tr)}
 
     crit = {}
-    for i, a in enumerate(authors):
-        critic = authors[(i + 1) % len(authors)]
-        ct = (call(critic, CRITIQUE.format(spec=spec[:5000], code=cands[a][:9000])) or "").strip()
+    for a in authors:
+        cp = CRITIQUE.format(spec=spec[:12000], code=_num(cands[a]))
+        ct, critic = _ask_any(call, _others(names, a) or [a], cp)
         crit[a] = (critic, ct)
         log(f"council: {critic} reviewed {a}: {_count(ct)} defects")
-        tr += [f"## Critique of {a}'s script by {critic} ({_count(ct)} items)", ct[:3000] or "(no answer)", ""]
+        tr += [f"## Critique of {a}'s script by {critic} ({_count(ct)} items)", ct[:4000] or "(no answer from any reviewer)", ""]
 
     rev = {}
     for a in authors:
@@ -97,22 +116,28 @@ def run(prompt, spec, call, names, extract, size=3, log=print):
         if not ct or ct.upper().startswith("NONE"):
             rev[a] = cands[a]
             continue
-        rt = call(a, REVISE.format(spec=spec[:5000], code=cands[a][:9000], critique=ct[:3000]))
+        rp = REVISE.format(spec=spec[:12000], code=cands[a], critique=ct[:4000])
+        order = ([a] + _others(names, a)) if (a != "groq" or len(rp) <= 16000) else (_others(names, a) + [a])
+        rt, who = _ask_any(call, order, rp)
         rc = extract(rt) if rt else ""
         if rc.strip() and _ok(rc):
             rev[a] = rc
-            log(f"council: {a} revised its script")
+            log(f"council: {a}'s script revised by {who}")
         else:
             rev[a] = cands[a]
-            log(f"council: {a} revision unusable, kept original")
+            log(f"council: revision of {a}'s script unusable, kept original")
     tr.append("Revised: " + ", ".join(f"{a} ({len(rev[a])} chars)" for a in authors))
     tr.append("")
 
     final, judge = None, None
     for j in [x for x in JUDGE_ORDER if x in names]:
-        cap = 3500 if j == "groq" else 9000
+        cap = 5000 if j == "groq" else 20000
         blob = "\n\n".join(f"=== CANDIDATE {chr(65 + i)} (by {a}) ===\n{rev[a][:cap]}" for i, a in enumerate(authors))
-        jt = call(j, JUDGE.format(n=len(authors), spec=spec[:5000], cands=blob))
+        jp = JUDGE.format(n=len(authors), spec=spec[:12000], cands=blob)
+        if j == "groq" and len(jp) > 16000:
+            log("council: judge groq skipped (prompt too long for it)")
+            continue
+        jt = call(j, jp)
         jc = extract(jt) if jt else ""
         if jc.strip() and _ok(jc):
             final, judge = jc, j

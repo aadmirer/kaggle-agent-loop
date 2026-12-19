@@ -112,7 +112,7 @@ def groq_chat(prompt, max_tokens=800):
 
 SKIP = read("skip.txt").lower()
 
-def oa_chat(base, key, model, prompt, max_tokens=4000):
+def oa_chat(base, key, model, prompt, max_tokens=8000):
     try:
         r = requests.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"},
                           json={"model": model, "messages": [{"role": "user", "content": prompt}],
@@ -184,7 +184,7 @@ def fallback_chain(prompt):
         if name in SKIP:
             continue
         print("trying fallback writer:", name)
-        t = fn(prompt[:20000])
+        t = fn(fit(prompt, 60000))
         if t:
             return t, name
     return None, None
@@ -222,7 +222,7 @@ def ask(prompt):
             except Exception:
                 last = "bad response shape"
     print("Gemini failed (", last, ") -> falling back to Groq")
-    txt = groq_chat(prompt[:14000], 4000)
+    txt = groq_chat(fit(prompt, 14000), 8000)
     if txt:
         return txt, "groq"
     t2, who = fallback_chain(prompt)
@@ -286,16 +286,16 @@ def review(goals_txt, code, log_tail):
 Decide whether the script GENUINELY verifies the goal, or just prints PASS without checking.
 
 GOAL AND PASS CONDITION:
-{goals_txt[:1500]}
+{goals_txt[:12000]}
 
 PERMANENT RULES:
-{rules_txt()[:1000]}
+{rules_txt()[:4000]}
 
 SCRIPT:
-{code[:6000]}
+{numbered(code)}
 
 RUN LOG (tail):
-{log_tail[-2500:]}
+{log_tail[-6000:]}
 
 Reply with the single word APPROVED if the checks are real and the log supports the pass.
 Otherwise reply with DEFECTS: then a short numbered list of what is wrong or unverified."""
@@ -308,14 +308,14 @@ def diagnose(goals_txt, code, log_tail):
     prompt = f"""A Kaggle script failed its goal. Give a SHORT diagnosis (max 6 lines): root cause and the exact fix.
 
 GOAL:
-{goals_txt[:1500]}
+{goals_txt[:12000]}
 
 SCRIPT:
-{code[:6000]}
+{numbered(code)}
 
 LOG TAIL:
-{log_tail[-2500:]}"""
-    return groq_chat(prompt, 500) or ""
+{log_tail[-6000:]}"""
+    return long_chat(prompt, 700)[0] or ""
 
 def commit(msg):
     sh('git config user.name "agent-bot"')
@@ -379,9 +379,9 @@ def _verdict(txt):
 
 def _second(prompt):
     for name, fn in (("nvidia", fb_nvidia), ("cloudflare", fb_cloudflare), ("openrouter", fb_openrouter)):
-        if name in SKIP:
+        if name in SKIP or name == LAST_WHO:
             continue
-        txt = fn(prompt[:20000])
+        txt = fn(fit(prompt, 120000))
         if txt:
             return txt, name
     return None, None
@@ -397,18 +397,18 @@ Printing diagnostics before the final RESULT line is allowed. Reject ONLY for a 
 fail a stated pass clause or print PASS without checking it. When unsure, APPROVE.
 
 GOAL AND PASS CONDITION:
-{goals_txt[:2500]}
+{goals_txt[:12000]}
 
 PERMANENT RULES:
-{rules_txt()[:1000]}
+{rules_txt()[:4000]}
 
-SCRIPT:
-{code[:9000]}
+SCRIPT (line-numbered as "N| code"; the numbers are not part of the code; cite line numbers as evidence):
+{numbered(code)}
 
 Reply with exactly one first line: VERDICT: APPROVED or VERDICT: REJECTED. Then a numbered list of real defects (or "none"), max 150 words."""
     t0 = time.time()
-    txt = groq_chat(prompt, 2000)
-    _rec("pre-review", "groq", time.time() - t0, "unavailable" if not txt else str(_verdict(txt)))
+    txt, _w = long_chat(prompt, 2000)
+    _rec("pre-review", LAST_WHO or "groq", time.time() - t0, "unavailable" if not txt else str(_verdict(txt)))
     if not txt:
         return None, "pre-reviewer unavailable"
     return _verdict(txt), txt
@@ -422,22 +422,22 @@ If you cannot quote evidence from the log or code, mark that clause FAIL.
 Also FAIL the whole thing if the script hardcodes results, leaks held-out data, or only prints PASS without checking.
 
 GOAL AND PASS CONDITION:
-{goals_txt[:2500]}
+{goals_txt[:12000]}
 
 PERMANENT RULES:
-{rules_txt()[:1000]}
+{rules_txt()[:4000]}
 
-SCRIPT:
-{code[:9000]}
+SCRIPT (line-numbered as "N| code"; the numbers are not part of the code; cite line numbers as evidence):
+{numbered(code)}
 
 RUN LOG (tail):
-{log_tail[-3000:]}
+{log_tail[-6000:]}
 
 Finish with exactly one last line: VERDICT: APPROVED or VERDICT: REJECTED."""
     t0 = time.time()
-    txt = groq_chat(prompt, 1500)
+    txt, _w = long_chat(prompt, 1500)
     v = _verdict(txt)
-    _rec("review", "groq", time.time() - t0, "unavailable" if not txt else str(v))
+    _rec("review", LAST_WHO or "groq", time.time() - t0, "unavailable" if not txt else str(v))
     if v is None:
         print("groq review unavailable or unclear, using second reviewer only")
         t1 = time.time()
@@ -460,6 +460,51 @@ Finish with exactly one last line: VERDICT: APPROVED or VERDICT: REJECTED."""
     if v2 is False:
         return False, who.upper() + " REJECTED:\n" + txt2
     return True, txt + "\n[second reviewer " + who + ": " + ("approved" if v2 else "unclear") + "]"
+
+import ast as _ast
+
+LAST_WHO = None
+BIG = ("gemini", "nvidia", "openrouter", "cloudflare")
+FIT_GROQ = 16000
+
+def fit(prompt, limit):
+    """Keep the start (rules, goal) and the end (instructions, last output); cut only the middle."""
+    if len(prompt) <= limit:
+        return prompt
+    head = int(limit * 0.35)
+    return prompt[:head] + "\n...[middle cut to fit the model limit]...\n" + prompt[-(limit - head):]
+
+def numbered(code):
+    return "\n".join(f"{i + 1:4d}| {ln}" for i, ln in enumerate(code.splitlines()))
+
+def syntax_error(code):
+    try:
+        _ast.parse(code)
+        return ""
+    except SyntaxError as e:
+        return f"SyntaxError line {e.lineno}: {e.msg}"
+
+def _try(name, prompt, max_tokens):
+    if name in SKIP:
+        return None
+    if name == "groq":
+        return groq_chat(prompt, max_tokens)
+    if name == "gemini":
+        return call_provider("gemini", prompt)
+    fn = {"nvidia": fb_nvidia, "openrouter": fb_openrouter, "cloudflare": fb_cloudflare}.get(name)
+    return fn(prompt) if fn else None
+
+def long_chat(prompt, max_tokens=1500):
+    """Whole script, never cut. Small prompts try Groq first; big ones try large-context providers first."""
+    global LAST_WHO
+    order = (["groq"] + list(BIG)) if len(prompt) <= FIT_GROQ else (list(BIG) + ["groq"])
+    for name in order:
+        t = _try(name, prompt, max_tokens)
+        if t and t.strip():
+            LAST_WHO = name
+            return t.strip(), name
+    LAST_WHO = None
+    return None, None
 
 def _cfg():
     try:
@@ -504,13 +549,13 @@ def call_provider(name, prompt):
             return None
         return None
     if name == "groq":
-        return groq_chat(prompt[:14000], 4000)
+        return groq_chat(fit(prompt, 14000), 8000)
     if name == "nvidia":
-        return fb_nvidia(prompt[:20000])
+        return fb_nvidia(fit(prompt, 60000))
     if name == "openrouter":
-        return fb_openrouter(prompt[:20000])
+        return fb_openrouter(fit(prompt, 60000))
     if name == "cloudflare":
-        return fb_cloudflare(prompt[:20000])
+        return fb_cloudflare(fit(prompt, 60000))
     return None
 
 def council_ask(prompt):
@@ -577,7 +622,10 @@ Rules:
 - Also fix any latent bug you notice. Keep TOTAL_SECONDS printed.
 - Reply with only the full main.py in one python code block.
 """
-        text2, who = ask(prompt)
+        text2, who = long_chat(prompt, 8000)
+        if not text2:
+            print("optimizer: no model answered, stopping")
+            break
         cand = extract_code(text2)
         with open(KDIR + "/main.py", "w", encoding="utf-8", newline="\n") as fh:
             fh.write(cand)
@@ -639,14 +687,22 @@ Rules:
         fh.write(code)
 
     ok, log = True, ""
-    pre_ok, pre_txt = prereview(goals, code)
+    serr = syntax_error(code)
+    if serr:
+        pre_ok, pre_txt = None, ""
+        print("SYNTAX GATE:", serr)
+    else:
+        pre_ok, pre_txt = prereview(goals, code)
     if pre_ok is False and PRE_REJECTS < 2:
         PRE_REJECTS += 1
         ok = False
         log = "PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):\n" + pre_txt
         print(log[:800])
     else:
-        ok, log = run_kaggle(kid)
+        if serr:
+            ok, log = False, "SYNTAX GATE REJECTED THE CODE BEFORE RUNNING (not executed): " + serr + "\nLikely cause: the model output was cut off. Output the COMPLETE script."
+        else:
+            ok, log = run_kaggle(kid)
     tail = "\n".join(log.splitlines()[-200:])
     passed = ok and "RESULT: PASS" in log
     note = ""
@@ -661,7 +717,7 @@ Rules:
         else:
             note = "(reviewed)"
     else:
-        d = "" if log.startswith("PRE-REVIEW REJECTED") else diagnose(goals, code, tail)
+        d = "" if log.startswith(("PRE-REVIEW REJECTED", "SYNTAX GATE")) else diagnose(goals, code, tail)
         if d:
             note = "DIAGNOSIS:\n" + d
     verdict = "PASS" if passed else "FAIL"
