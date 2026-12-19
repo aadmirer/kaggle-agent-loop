@@ -45,3 +45,5 @@ Next:
 
 Known limits: repo is public (no keys, no private code). Agent reads only the last 3000 chars of progress.md, so lasting rules belong in rules.md.
 - 2026-12-19 07:25 UTC attempt 1/5 (openrouter): PASS
+
+- 2026-12-19 07:33 UTC attempt 1/5 (gemini): PASS
