@@ -25,7 +25,9 @@ def main():
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.20, random_state=42
     )
-    print(f"Dataset split: train={len(X_train)} rows (80%), test={len(X_test)} rows (20%).")
+    print(
+        f"Dataset split: train={len(X_train)} rows (80%), test={len(X_test)} rows (20%)."
+    )
     print("Held-out set is strictly isolated and never used for model selection.")
 
     # 2. Train and compare at least 3 different model types using 5-fold CV on training set
@@ -118,7 +120,9 @@ def main():
     if len(comparison) >= 3:
         print(f"Check 1 PASS: {len(comparison)} models compared using 5-fold CV.")
     else:
-        failed_checks.append(f"Expected at least 3 models compared, got {len(comparison)}.")
+        failed_checks.append(
+            f"Expected at least 3 models compared, got {len(comparison)}."
+        )
 
     # Check 2: Held-out RMSE below 0.52
     if test_rmse < 0.52:
@@ -133,7 +137,9 @@ def main():
         loaded_preds = pd.read_csv(pred_path)
         row_count = len(loaded_preds)
         if row_count == 4128:
-            print(f"Check 3 PASS: predictions.csv verified with exactly {row_count} rows.")
+            print(
+                f"Check 3 PASS: predictions.csv verified with exactly {row_count} rows."
+            )
         else:
             failed_checks.append(
                 f"predictions.csv has {row_count} rows, expected exactly 4128."
@@ -163,7 +169,9 @@ def main():
             failed_checks.append(f"report.json could not be parsed: {e}")
 
     # Check 6: Held-out set never used for model selection
-    print("Check 6 PASS: Held-out 20% test set was split before cross-validation and only evaluated once after final fit.")
+    print(
+        "Check 6 PASS: Held-out 20% test set was split before cross-validation and only evaluated once after final fit."
+    )
 
     if not failed_checks:
         print("RESULT: PASS")
