@@ -1,21 +1,147 @@
-def sieve(limit):
-    is_prime = [True] * limit
-    is_prime[0] = is_prime[1] = False
-    for i in range(2, int(limit**0.5) + 1):
-        if is_prime[i]:
-            for j in range(i * i, limit, i):
-                is_prime[j] = False
-    return [i for i, prime in enumerate(is_prime) if prime]
+import json
+import os
+import time
+import numpy as np
+import pandas as pd
+from sklearn.datasets import fetch_california_housing
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.linear_model import Ridge
+from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.model_selection import KFold, cross_val_score, train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
-primes = sieve(10000)
-count = len(primes)
-largest = primes[-1] if primes else None
 
-print(f"Count: {count}")
-print(f"Largest prime: {largest}")
+def main():
+    work_dir = "/kaggle/working"
+    os.makedirs(work_dir, exist_ok=True)
+    pred_path = os.path.join(work_dir, "predictions.csv")
+    report_path = os.path.join(work_dir, "report.json")
 
-if count == 1229 and largest == 9973:
-    print("RESULT: PASS")
-else:
-    print(f"Mismatch: expected count=1229, largest=9973; got count={count}, largest={largest}")
-    print("RESULT: FAIL")
+    # 1. Load data and split 80/20 with random_state=42
+    housing = fetch_california_housing(as_frame=True)
+    X, y = housing.data, housing.target
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.20, random_state=42
+    )
+
+    # 2. Train and compare at least 3 models using 5-fold CV on the training set
+    kf = KFold(n_splits=5, shuffle=True, random_state=42)
+    models = {
+        "Ridge": Pipeline(
+            [("scaler", StandardScaler()), ("ridge", Ridge(random_state=42))]
+        ),
+        "RandomForest": RandomForestRegressor(
+            n_estimators=100, random_state=42, n_jobs=-1
+        ),
+        "HistGradientBoosting": HistGradientBoostingRegressor(random_state=42),
+    }
+
+    comparison = []
+    best_model_name = None
+    best_cv_rmse = float("inf")
+
+    for name, model in models.items():
+        start_time = time.time()
+        # Scoring negative MSE to compute RMSE
+        neg_mse_scores = cross_val_score(
+            model,
+            X_train,
+            y_train,
+            cv=kf,
+            scoring="neg_mean_squared_error",
+            n_jobs=-1,
+        )
+        fit_time = time.time() - start_time
+        cv_rmse = float(np.mean(np.sqrt(-neg_mse_scores)))
+
+        comparison.append(
+            {
+                "model": name,
+                "cv_rmse": round(cv_rmse, 4),
+                "fit_seconds": round(fit_time, 2),
+            }
+        )
+
+        if cv_rmse < best_cv_rmse:
+            best_cv_rmse = cv_rmse
+            best_model_name = name
+
+    # 3. Pick the best by CV RMSE, refit on the full training set, and evaluate on held-out 20%
+    best_model = models[best_model_name]
+    best_model.fit(X_train, y_train)
+    y_pred = best_model.predict(X_test)
+
+    test_rmse = float(np.sqrt(mean_squared_error(y_test, y_pred)))
+    test_r2 = float(r2_score(y_test, y_pred))
+
+    # 4. Print comparison table and held-out metrics
+    print(
+        f"{'Model':<25} | {'CV RMSE':<10} | {'Fit Seconds':<12}"
+    )
+    print("-" * 55)
+    for row in comparison:
+        print(
+            f"{row['model']:<25} | {row['cv_rmse']:<10.4f} | {row['fit_seconds']:<12.2f}"
+        )
+    print("-" * 55)
+    print(f"Selected Best Model: {best_model_name}")
+    print(f"Held-out RMSE: {test_rmse:.4f}")
+    print(f"Held-out R2:   {test_r2:.4f}")
+
+    # 5. Save predictions to predictions.csv and comparison report to report.json
+    pred_df = pd.DataFrame({"prediction": y_pred})
+    pred_df.to_csv(pred_path, index=False)
+
+    report_data = {
+        "models_compared": comparison,
+        "selected_model": best_model_name,
+        "cv_rmse": best_cv_rmse,
+        "test_rmse": test_rmse,
+        "test_r2": test_r2,
+    }
+    with open(report_path, "w") as f:
+        json.dump(report_data, f, indent=2)
+
+    # Validate pass criteria
+    failed_checks = []
+
+    if len(comparison) < 3:
+        failed_checks.append("Fewer than 3 models compared with 5-fold CV.")
+
+    if test_rmse >= 0.52:
+        failed_checks.append(
+            f"Held-out RMSE ({test_rmse:.4f}) is not below 0.52."
+        )
+
+    # Check predictions.csv
+    if not os.path.exists(pred_path):
+        failed_checks.append("predictions.csv does not exist.")
+    else:
+        loaded_preds = pd.read_csv(pred_path)
+        if len(loaded_preds) != 4128:
+            failed_checks.append(
+                f"predictions.csv has {len(loaded_preds)} rows, expected 4128."
+            )
+
+    # Check report.json
+    if not os.path.exists(report_path):
+        failed_checks.append("report.json does not exist.")
+    else:
+        try:
+            with open(report_path, "r") as f:
+                parsed_json = json.load(f)
+            if not isinstance(parsed_json, dict):
+                failed_checks.append("report.json is not a valid JSON object.")
+        except Exception as e:
+            failed_checks.append(f"report.json could not be parsed: {e}")
+
+    if not failed_checks:
+        print("RESULT: PASS")
+    else:
+        print("Checks failed: " + "; ".join(failed_checks))
+        print("RESULT: FAIL")
+
+
+if __name__ == "__main__":
+    main()
