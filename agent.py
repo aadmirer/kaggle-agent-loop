@@ -380,7 +380,7 @@ SCRIPT:
 Reply with a short numbered list of real defects (or "none"), then on the LAST line exactly
 VERDICT: APPROVED or VERDICT: REJECTED."""
     t0 = time.time()
-    txt = groq_chat(prompt, 900)
+    txt = groq_chat(prompt, 2000)
     _rec("pre-review", "groq", time.time() - t0, "unavailable" if not txt else str(_verdict(txt)))
     if not txt:
         return None, "pre-reviewer unavailable"
