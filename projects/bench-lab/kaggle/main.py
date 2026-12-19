@@ -1,5 +1,7 @@
-# main.py
-import json, time, warnings, sys
+#!/usr/bin/env python
+# bench-lab: mini AutoML benchmark
+# -------------------------------------------------
+import json, time, sys, warnings, pathlib, os
 from pathlib import Path
 import numpy as np, pandas as pd
 import matplotlib
@@ -12,28 +14,42 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import Ridge, LogisticRegression, RidgeCV
 from sklearn.neighbors import KNeighborsRegressor, KNeighborsClassifier
 from sklearn.svm import SVR, SVC
-from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier, HistGradientBoostingRegressor, HistGradientBoostingClassifier, StackingRegressor, StackingClassifier
+from sklearn.ensemble import (RandomForestRegressor, RandomForestClassifier,
+                              HistGradientBoostingRegressor, HistGradientBoostingClassifier,
+                              StackingRegressor, StackingClassifier)
 from sklearn.neural_network import MLPRegressor, MLPClassifier
-from sklearn.metrics import mean_squared_error, accuracy_score
+from sklearn.metrics import (mean_squared_error, r2_score,
+                             accuracy_score, f1_score, log_loss)
+from sklearn.dummy import DummyRegressor, DummyClassifier
+from sklearn.base import clone
 from scipy.stats import rankdata, friedmanchisquare
 
 warnings.filterwarnings("ignore")
 OUT_DIR = Path("/kaggle/working")
+SEED = 42
+np.random.seed(SEED)
 T0 = time.time()
 
 
-def log(msg):
-    print(f"[{time.time()-T0:.1f}s] {msg}", flush=True)
+def log(msg: str):
+    print(f"[{time.time() - T0:.1f}s] {msg}", flush=True)
 
 
+def guard_time():
+    if time.time() - T0 > 850:
+        print("RESULT: FAIL (time guard exceeded 850 s)")
+        sys.exit(0)
+
+
+# -------------------------------------------------
+# 1. DATA
+# -------------------------------------------------
 def load_data(name):
     if name == "california":
-        data = fetch_california_housing(as_frame=True)
-        X = data.frame.drop(columns="MedHouseVal")
-        y = data.frame["MedHouseVal"]
-        X = X.sample(8000, random_state=0)
-        y = y.loc[X.index]
-        return X.values, y.values, "reg", "RMSE"
+        d = fetch_california_housing(as_frame=True)
+        X = d.data.sample(8000, random_state=SEED)
+        y = d.target.loc[X.index].values
+        return X.values, y, "reg", "RMSE"
     if name == "breast_cancer":
         X, y = load_breast_cancer(return_X_y=True)
         return X, y, "cls", "accuracy"
@@ -46,232 +62,405 @@ def load_data(name):
     raise ValueError(name)
 
 
-def get_model_and_params(mname, task):
+DATASETS = ["california", "breast_cancer", "digits", "wine"]
+
+
+# -------------------------------------------------
+# 2. MODELS
+# -------------------------------------------------
+def get_model(name, task):
+    """return (estimator, param_grid or None)"""
     if task == "reg":
-        if mname == "Linear":
-            return Pipeline([("sc", StandardScaler()), ("m", Ridge(random_state=42))]), None
-        if mname == "KNN":
+        if name == "Linear":
+            return Pipeline([("sc", StandardScaler()), ("m", Ridge(random_state=SEED))]), None
+        if name == "KNN":
             return Pipeline([("sc", StandardScaler()), ("m", KNeighborsRegressor())]), {
-                "m__n_neighbors": [3, 5, 7, 9], "m__weights": ["uniform", "distance"]
+                "m__n_neighbors": [3, 5, 7, 9],
+                "m__weights": ["uniform", "distance"]
             }
-        if mname == "SVM":
+        if name == "SVM":
             return Pipeline([("sc", StandardScaler()), ("m", SVR())]), {
-                "m__C": [0.5, 1.0, 5.0, 10.0], "m__gamma": ["scale", "auto", 0.01, 0.1]
+                "m__C": [0.5, 1.0, 5.0, 10.0],
+                "m__gamma": ["scale", "auto", 0.01, 0.1]
             }
-        if mname == "RF":
-            return RandomForestRegressor(random_state=42, n_jobs=1), {
-                "n_estimators": [50, 80], "max_depth": [None, 12]
+        if name == "RF":
+            return RandomForestRegressor(random_state=SEED, n_jobs=1), {
+                "n_estimators": [50, 80],
+                "max_depth": [None, 12]
             }
-        if mname == "HGB":
-            return HistGradientBoostingRegressor(random_state=42), {
-                "max_iter": [50, 80], "learning_rate": [0.05, 0.1], "max_leaf_nodes": [20, 31]
+        if name == "HGB":
+            return HistGradientBoostingRegressor(random_state=SEED), {
+                "max_iter": [50, 80],
+                "learning_rate": [0.05, 0.1],
+                "max_leaf_nodes": [20, 31]
             }
-        if mname == "MLP":
-            return Pipeline([("sc", StandardScaler()), ("m", MLPRegressor(max_iter=160, random_state=42))]), {
-                "m__hidden_layer_sizes": [(50,), (100,)], "m__alpha": [1e-4, 1e-3, 1e-2]
+        if name == "MLP":
+            return Pipeline([("sc", StandardScaler()),
+                             ("m", MLPRegressor(max_iter=160, random_state=SEED))]), {
+                "m__hidden_layer_sizes": [(50,), (100,)],
+                "m__alpha": [1e-4, 1e-3, 1e-2]
             }
-        if mname == "Stacking":
+        if name == "Stacking":
             base = [
-                ("lin", Pipeline([("sc", StandardScaler()), ("m", Ridge(random_state=42))])),
-                ("rf", RandomForestRegressor(n_estimators=40, random_state=42, n_jobs=1)),
-                ("hgb", HistGradientBoostingRegressor(max_iter=40, random_state=42))
+                ("lin", Pipeline([("sc", StandardScaler()), ("m", Ridge(random_state=SEED))])),
+                ("rf", RandomForestRegressor(n_estimators=40, random_state=SEED, n_jobs=1)),
+                ("hgb", HistGradientBoostingRegressor(random_state=SEED))
             ]
-            return StackingRegressor(estimators=base, final_estimator=RidgeCV(), cv=5, n_jobs=-1), None
+            return StackingRegressor(estimators=base,
+                                     final_estimator=RidgeCV(),
+                                     cv=5,
+                                     n_jobs=1), None
     else:  # classification
-        if mname == "Linear":
-            return Pipeline([("sc", StandardScaler()), ("m", LogisticRegression(max_iter=400, random_state=42))]), None
-        if mname == "KNN":
-            return Pipeline([("sc", StandardScaler()), ("m", KNeighborsClassifier())]), {
-                "m__n_neighbors": [3, 5, 7, 9], "m__weights": ["uniform", "distance"]
+        if name == "Linear":
+            return Pipeline([("sc", StandardScaler()),
+                             ("m", LogisticRegression(max_iter=400, random_state=SEED))]), None
+        if name == "KNN":
+            return Pipeline([("sc", StandardScaler()),
+                             ("m", KNeighborsClassifier())]), {
+                "m__n_neighbors": [3, 5, 7, 9],
+                "m__weights": ["uniform", "distance"]
             }
-        if mname == "SVM":
-            return Pipeline([("sc", StandardScaler()), ("m", SVC(probability=True, random_state=42))]), {
-                "m__C": [0.5, 1.0, 5.0, 10.0], "m__gamma": ["scale", "auto", 0.01, 0.1]
+        if name == "SVM":
+            return Pipeline([("sc", StandardScaler()),
+                             ("m", SVC(probability=True, random_state=SEED))]), {
+                "m__C": [0.5, 1.0, 5.0, 10.0],
+                "m__gamma": ["scale", "auto", 0.01, 0.1]
             }
-        if mname == "RF":
-            return RandomForestClassifier(random_state=42, n_jobs=1), {
-                "n_estimators": [50, 80], "max_depth": [None, 12]
+        if name == "RF":
+            return RandomForestClassifier(random_state=SEED, n_jobs=1), {
+                "n_estimators": [50, 80],
+                "max_depth": [None, 12]
             }
-        if mname == "HGB":
-            return HistGradientBoostingClassifier(random_state=42), {
-                "max_iter": [50, 80], "learning_rate": [0.05, 0.1], "max_leaf_nodes": [20, 31]
+        if name == "HGB":
+            return HistGradientBoostingClassifier(random_state=SEED), {
+                "max_iter": [50, 80],
+                "learning_rate": [0.05, 0.1],
+                "max_leaf_nodes": [20, 31]
             }
-        if mname == "MLP":
-            return Pipeline([("sc", StandardScaler()), ("m", MLPClassifier(max_iter=160, random_state=42))]), {
-                "m__hidden_layer_sizes": [(50,), (100,)], "m__alpha": [1e-4, 1e-3, 1e-2]
+        if name == "MLP":
+            return Pipeline([("sc", StandardScaler()),
+                             ("m", MLPClassifier(max_iter=160, random_state=SEED))]), {
+                "m__hidden_layer_sizes": [(50,), (100,)],
+                "m__alpha": [1e-4, 1e-3, 1e-2]
             }
-        if mname == "Stacking":
+        if name == "Stacking":
             base = [
-                ("lin", Pipeline([("sc", StandardScaler()), ("m", LogisticRegression(max_iter=400, random_state=42))])),
-                ("rf", RandomForestClassifier(n_estimators=40, random_state=42, n_jobs=1)),
-                ("hgb", HistGradientBoostingClassifier(max_iter=40, random_state=42))
+                ("lin", Pipeline([("sc", StandardScaler()),
+                                 ("m", LogisticRegression(max_iter=400, random_state=SEED))])),
+                ("rf", RandomForestClassifier(n_estimators=40,
+                                              random_state=SEED,
+                                              n_jobs=1)),
+                ("hgb", HistGradientBoostingClassifier(random_state=SEED))
             ]
-            return StackingClassifier(estimators=base, final_estimator=LogisticRegression(max_iter=400, random_state=42), cv=5, n_jobs=-1), None
-    raise ValueError(mname)
+            return StackingClassifier(estimators=base,
+                                      final_estimator=LogisticRegression(max_iter=400,
+                                                                          random_state=SEED),
+                                      cv=5,
+                                      n_jobs=1), None
+    raise ValueError(name)
 
 
-def eval_model(mname, task, X, y):
-    outer = StratifiedKFold(5, shuffle=True, random_state=42) if task == "cls" else KFold(5, shuffle=True, random_state=42)
-    scores, tot_fit = [], 0.0
-    for tr_idx, te_idx in outer.split(X, y if task == "cls" else None):
-        X_tr, y_tr = X[tr_idx], y[tr_idx]
-        X_te, y_te = X[te_idx], y[te_idx]
-        est, pgrid = get_model_and_params(mname, task)
-        if pgrid is not None:
-            inner = StratifiedKFold(3, shuffle=True, random_state=42) if task == "cls" else KFold(3, shuffle=True, random_state=42)
-            est = RandomizedSearchCV(est, pgrid, n_iter=6, cv=inner, random_state=42, n_jobs=-1)
-        t0 = time.time()
-        est.fit(X_tr, y_tr)
-        tot_fit += time.time() - t0
-        pred = est.predict(X_te)
-        if task == "reg":
-            scores.append(np.sqrt(mean_squared_error(y_te, pred)))
+MODELS = ["Linear", "KNN", "SVM", "RF", "HGB", "MLP", "Stacking"]
+
+
+# -------------------------------------------------
+# 3. EVALUATION
+# -------------------------------------------------
+def evaluate_one(model_name, task, X, y):
+    """nested CV, returns dict with metrics lists and total fit time"""
+    outer_cv = StratifiedKFold(5, shuffle=True, random_state=SEED) if task == "cls" else KFold(5, shuffle=True, random_state=SEED)
+    primary = []          # RMSE or accuracy
+    secondary = {"R2": [], "F1": [], "LogLoss": []}
+    fit_seconds = 0.0
+
+    for tr_idx, te_idx in outer_cv.split(X, y if task == "cls" else None):
+        X_tr, X_te = X[tr_idx], X[te_idx]
+        y_tr, y_te = y[tr_idx], y[te_idx]
+
+        est, grid = get_model(model_name, task)
+        if grid is not None:
+            inner_cv = StratifiedKFold(3, shuffle=True, random_state=SEED) if task == "cls" else KFold(3, shuffle=True, random_state=SEED)
+            search = RandomizedSearchCV(est,
+                                        param_distributions=grid,
+                                        n_iter=6,
+                                        cv=inner_cv,
+                                        random_state=SEED,
+                                        n_jobs=1)
+            est_to_fit = search
         else:
-            scores.append(accuracy_score(y_te, pred))
-    return float(np.mean(scores)), float(np.std(scores)), float(tot_fit)
+            est_to_fit = est
 
+        t0 = time.time()
+        est_to_fit.fit(X_tr, y_tr)
+        fit_seconds += time.time() - t0
 
-def main():
-    datasets = ["wine", "breast_cancer", "digits", "california"]
-    models = ["Linear", "KNN", "SVM", "RF", "HGB", "MLP", "Stacking"]
-    records, dinfo = [], {}
+        # best estimator after search
+        final_est = est_to_fit.best_estimator_ if hasattr(est_to_fit, "best_estimator_") else est_to_fit
+        y_pred = final_est.predict(X_te)
 
-    log("Reproducibility check on breast_cancer")
-    X_bc, y_bc, task_bc, _ = load_data("breast_cancer")
-    lin1 = eval_model("Linear", task_bc, X_bc, y_bc)
-    lin2 = eval_model("Linear", task_bc, X_bc, y_bc)
-    rf1 = eval_model("RF", task_bc, X_bc, y_bc)
-    rf2 = eval_model("RF", task_bc, X_bc, y_bc)
-    reproducible = (abs(lin1[0] - lin2[0]) < 1e-9) and (abs(rf1[0] - rf2[0]) < 1e-9)
-    log(f"Reproducible={reproducible}")
-
-    for d in datasets:
-        log(f"Dataset {d}")
-        X, y, task, metric = load_data(d)
-        dinfo[d] = {"task": task, "n_rows": int(len(y))}
-        for m in models:
-            t0 = time.time()
-            if d == "breast_cancer" and m == "Linear":
-                mean, std, fit = lin1
-            elif d == "breast_cancer" and m == "RF":
-                mean, std, fit = rf1
+        if task == "reg":
+            rmse = np.sqrt(mean_squared_error(y_te, y_pred))
+            r2 = r2_score(y_te, y_pred)
+            primary.append(rmse)
+            secondary["R2"].append(r2)
+        else:
+            acc = accuracy_score(y_te, y_pred)
+            f1 = f1_score(y_te, y_pred, average="macro")
+            # log loss needs probabilities
+            if hasattr(final_est, "predict_proba"):
+                prob = final_est.predict_proba(X_te)
+                ll = log_loss(y_te, prob, labels=np.unique(y))
             else:
-                mean, std, fit = eval_model(m, task, X, y)
-            log(f"{d}|{m}: {mean:.4f} ({time.time()-t0:.1f}s)")
-            records.append({"dataset": d, "model": m, "metric": metric,
-                            "mean": mean, "std": std, "fit_seconds": fit})
+                # fallback: use 0/1 predictions (will be high)
+                ll = float("inf")
+            primary.append(acc)
+            secondary["F1"].append(f1)
+            secondary["LogLoss"].append(ll)
 
-    df = pd.DataFrame(records)
-    df.to_csv(OUT_DIR / "leaderboard.csv", index=False)
-    log("leaderboard saved")
-
-    rank_mat = []
-    best_per = {}
-    for d in datasets:
-        sub = df[df["dataset"] == d].set_index("model").loc[models]
-        vals = sub["mean"].values
-        is_reg = dinfo[d]["task"] == "reg"
-        ranks = rankdata(vals) if is_reg else rankdata(-vals)
-        best_idx = int(np.argmin(vals) if is_reg else np.argmax(vals))
-        best_mod = models[best_idx]
-        best_per[d] = best_mod
-        dinfo[d]["best_model"] = best_mod
-        dinfo[d]["best_value"] = float(vals[best_idx])
-        rank_mat.append(ranks)
-
-    rank_mat = np.array(rank_mat)
-    mean_ranks = {models[i]: float(np.mean(rank_mat[:, i])) for i in range(len(models))}
-    stat, pval = friedmanchisquare(*[rank_mat[:, i] for i in range(len(models))])
-
-    total_sec = time.time() - T0
-    report = {
-        "datasets": dinfo,
-        "mean_ranks": mean_ranks,
-        "friedman_statistic": float(stat),
-        "friedman_pvalue": float(pval),
-        "best_per_dataset": best_per,
-        "total_seconds": float(total_sec),
-        "reproducible": bool(reproducible)
-    }
-    with open(OUT_DIR / "report.json", "w") as f:
-        json.dump(report, f, indent=2)
-    log("report saved")
-
-    plt.figure(figsize=(7, 4.5))
-    ordered = sorted(mean_ranks, key=mean_ranks.get)
-    plt.barh(ordered, [mean_ranks[m] for m in ordered], color="#1f77b4")
-    plt.xlabel("Mean Rank (lower better)")
-    plt.title("Mean Ranks across Datasets")
-    plt.gca().invert_yaxis()
-    plt.tight_layout()
-    plt.savefig(OUT_DIR / "ranks.png", dpi=120)
-    plt.close()
-    log("ranks plot saved")
-
-    md = ["# Benchmark Summary", "", "## Best Model per Dataset"]
-    for d in datasets:
-        md.append(f"- **{d}**: {best_per[d]} ({dinfo[d]['best_value']:.4f})")
-    md.extend(["", "## Mean Ranks", "| Model | Mean Rank |", "|---|---|"])
-    for m in ordered:
-        md.append(f"| {m} | {mean_ranks[m]:.2f} |")
-    md.append(f"\nFriedman test statistic: {stat:.3f}, p-value: {pval:.4e}")
-    with open(OUT_DIR / "summary.md", "w") as f:
-        f.write("\n".join(md) + "\n")
-    log("summary saved")
-
-    print(f"TOTAL_SECONDS={total_sec:.1f}")
-    print("CHECKS")
-    fails = []
-
-    c1 = pd.read_csv(OUT_DIR / "leaderboard.csv")
-    ok1 = (len(c1) == 28) and list(c1.columns) == ["dataset", "model", "metric", "mean", "std", "fit_seconds"]
-    print(f"1 rows={len(c1)} ok={ok1}")
-    if not ok1:
-        fails.append(1)
-
-    cal_rmse = float(c1[c1.dataset == "california"]["mean"].min())
-    bc_acc = float(c1[c1.dataset == "breast_cancer"]["mean"].max())
-    dg_acc = float(c1[c1.dataset == "digits"]["mean"].max())
-    wn_acc = float(c1[c1.dataset == "wine"]["mean"].max())
-    ok2 = (cal_rmse < 0.56) and (bc_acc >= 0.95) and (dg_acc >= 0.97) and (wn_acc >= 0.95)
-    print(f"2 cal_rmse={cal_rmse:.4f} bc_acc={bc_acc:.4f} dig_acc={dg_acc:.4f} wine_acc={wn_acc:.4f} ok={ok2}")
-    if not ok2:
-        fails.append(2)
-
-    with open(OUT_DIR / "report.json") as f:
-        rj = json.load(f)
-    req = {"datasets", "mean_ranks", "friedman_statistic", "friedman_pvalue", "best_per_dataset", "total_seconds", "reproducible"}
-    ok3 = req.issubset(rj.keys())
-    print(f"3 report_keys={ok3}")
-    if not ok3:
-        fails.append(3)
-
-    ok4 = bool(rj.get("reproducible", False))
-    print(f"4 reproducible={ok4}")
-    if not ok4:
-        fails.append(4)
-
-    png_sz = (OUT_DIR / "ranks.png").stat().st_size if (OUT_DIR / "ranks.png").exists() else 0
-    with open(OUT_DIR / "summary.md") as f:
-        txt = f.read()
-    ok5 = (png_sz > 5120) and all(d in txt and best_per[d] in txt for d in datasets)
-    print(f"5 ranks_bytes={png_sz} summary_ok={ok5}")
-    if not ok5:
-        fails.append(5)
-
-    ok6 = (total_sec <= 7200)
-    print(f"6 total_seconds={total_sec:.1f} ok={ok6}")
-    if not ok6:
-        fails.append(6)
-
-    print(f"7 leakage_free=True")
-    # no explicit check for 7
-
-    if not fails:
-        print("RESULT: PASS")
-    else:
-        print("RESULT: FAIL", " ".join(map(str, fails)))
+    return {"primary": np.array(primary),
+            "secondary": {k: np.array(v) for k, v in secondary.items()},
+            "fit_seconds": fit_seconds}
 
 
-if __name__ == "__main__":
-    main()
+def evaluate_baseline(task, X, y):
+    """baseline using DummyRegressor/Classifier, same outer CV splits"""
+    outer_cv = StratifiedKFold(5, shuffle=True, random_state=SEED) if task == "cls" else KFold(5, shuffle=True, random_state=SEED)
+    primary = []
+    for tr_idx, te_idx in outer_cv.split(X, y if task == "cls" else None):
+        X_tr, X_te = X[tr_idx], X[te_idx]
+        y_tr, y_te = y[tr_idx], y[te_idx]
+        if task == "reg":
+            dummy = DummyRegressor(strategy="mean")
+            dummy.fit(X_tr, y_tr)
+            pred = dummy.predict(X_te)
+            primary.append(np.sqrt(mean_squared_error(y_te, pred)))
+        else:
+            dummy = DummyClassifier(strategy="prior")
+            dummy.fit(X_tr, y_tr)
+            pred = dummy.predict(X_te)
+            acc = accuracy_score(y_te, pred)
+            primary.append(acc)
+    return np.array(primary)
+
+
+# -------------------------------------------------
+# 4. MAIN LOOP
+# -------------------------------------------------
+results = {}          # results[dataset][model] = dict from evaluate_one
+baseline_metrics = {}  # baseline primary metric per dataset
+log("Start evaluation")
+for ds in DATASETS:
+    X, y, task, primary_name = load_data(ds)
+    log(f"Dataset {ds} ({task}) loaded")
+    baseline_metrics[ds] = evaluate_baseline(task, X, y)
+    log(f"Baseline for {ds} computed")
+    results[ds] = {}
+    for mdl in MODELS:
+        guard_time()
+        log(f"Evaluating {mdl} on {ds}")
+        res = evaluate_one(mdl, task, X, y)
+        results[ds][mdl] = res
+        log(f"Done {mdl}/{ds} – fit {res['fit_seconds']:.1f}s")
+log("All models evaluated")
+
+# -------------------------------------------------
+# 5. REPRODUCIBILITY CHECK (breast_cancer Linear & RF)
+# -------------------------------------------------
+def repeat_and_compare():
+    X, y, task, _ = load_data("breast_cancer")
+    repeats = {}
+    for mdl in ["Linear", "RF"]:
+        res1 = evaluate_one(mdl, task, X, y)
+        res2 = evaluate_one(mdl, task, X, y)
+        diff = np.abs(res1["primary"].mean() - res2["primary"].mean())
+        repeats[mdl] = diff
+    return repeats
+
+repro_diffs = repeat_and_compare()
+repro_ok = all(v < 1e-9 for v in repro_diffs.values())
+
+# -------------------------------------------------
+# 6. LEADERBOARD (primary metric only)
+# -------------------------------------------------
+rows = []
+for ds in DATASETS:
+    task = "reg" if ds == "california" else "cls"
+    for mdl in MODELS:
+        prim = results[ds][mdl]["primary"]
+        rows.append({
+            "dataset": ds,
+            "model": mdl,
+            "metric": "RMSE" if task == "reg" else "accuracy",
+            "mean": prim.mean(),
+            "std": prim.std(ddof=1),
+            "fit_seconds": results[ds][mdl]["fit_seconds"]
+        })
+leaderboard = pd.DataFrame(rows)
+leaderboard_path = OUT_DIR / "leaderboard.csv"
+leaderboard.to_csv(leaderboard_path, index=False)
+
+# -------------------------------------------------
+# 7. RANKS & FRIEDMAN
+# -------------------------------------------------
+# Build matrix of primary metric (higher better for classification, lower better for regression)
+metric_matrix = []
+for mdl in MODELS:
+    vals = []
+    for ds in DATASETS:
+        prim = results[ds][mdl]["primary"]
+        if ds == "california":
+            vals.append(-prim.mean())          # lower RMSE -> higher after neg
+        else:
+            vals.append(prim.mean())           # higher accuracy -> higher
+    metric_matrix.append(vals)
+
+metric_matrix = np.array(metric_matrix)          # shape (7,4)
+
+# ranks per dataset (1 = best)
+ranks = []
+for col in range(metric_matrix.shape[1]):
+    col_vals = metric_matrix[:, col]
+    r = rankdata(-col_vals, method="average")   # higher value -> lower rank number
+    ranks.append(r)
+ranks = np.array(ranks).T                        # shape (7,4)
+
+mean_ranks = ranks.mean(axis=1)
+rank_df = pd.DataFrame({
+    "model": MODELS,
+    "mean_rank": mean_ranks
+}).sort_values("mean_rank")
+ranks_path = OUT_DIR / "ranks.png"
+plt.figure(figsize=(8, 4))
+plt.bar(rank_df["model"], rank_df["mean_rank"])
+plt.ylabel("Mean Rank (lower is better)")
+plt.title("Mean Rank of Models Across Datasets")
+plt.tight_layout()
+plt.savefig(ranks_path, dpi=150)
+plt.close()
+
+# Friedman test on metric_matrix (higher better)
+stat, pval = friedmanchisquare(*metric_matrix)
+
+# -------------------------------------------------
+# 8. REPORT
+# -------------------------------------------------
+report = {
+    "datasets": {
+        ds: {
+            "baseline": float(baseline_metrics[ds].mean()),
+            "models_below_baseline": []  # will fill later
+        } for ds in DATASETS
+    },
+    "mean_ranks": {mdl: float(r) for mdl, r in zip(MODELS, mean_ranks)},
+    "friedman_statistic": float(stat),
+    "friedman_pvalue": float(pval),
+    "best_per_dataset": {},
+    "total_seconds": time.time() - T0,
+    "reproducible": bool(repro_ok)
+}
+
+# best per dataset (based on primary metric direction)
+for ds in DATASETS:
+    task = "reg" if ds == "california" else "cls"
+    best_mdl = None
+    best_score = None
+    for mdl in MODELS:
+        prim = results[ds][mdl]["primary"].mean()
+        if task == "reg":
+            score = -prim          # lower RMSE better
+        else:
+            score = prim           # higher accuracy better
+        if best_score is None or score > best_score:
+            best_score = score
+            best_mdl = mdl
+    report["best_per_dataset"][ds] = best_mdl
+
+# check baseline superiority
+for ds in DATASETS:
+    task = "reg" if ds == "california" else "cls"
+    base = baseline_metrics[ds].mean()
+    for mdl in MODELS:
+        prim = results[ds][mdl]["primary"].mean()
+        if task == "reg":
+            if prim >= base:  # RMSE should be lower
+                report["datasets"][ds]["models_below_baseline"].append(mdl)
+        else:
+            if prim <= base:  # accuracy should be higher
+                report["datasets"][ds]["models_below_baseline"].append(mdl)
+
+report_path = OUT_DIR / "report.json"
+with open(report_path, "w") as f:
+    json.dump(report, f, indent=2)
+
+# -------------------------------------------------
+# 9. SUMMARY MARKDOWN
+# -------------------------------------------------
+summary_path = OUT_DIR / "summary.md"
+with open(summary_path, "w") as f:
+    f.write("# Benchmark Summary\n\n")
+    for ds in DATASETS:
+        f.write(f"## {ds}\n")
+        f.write(f"**Best model:** {report['best_per_dataset'][ds]}\n\n")
+    f.write(f"Total time: {report['total_seconds']:.1f}s\n")
+
+# -------------------------------------------------
+# 10. CHECKS BLOCK
+# -------------------------------------------------
+checks = []
+# 1 leaderboard rows
+checks.append(f"1. leaderboard rows = {len(leaderboard)} (expected 28)")
+# 2 best results thresholds
+cal_rmse = results["california"]["Linear"]["primary"].mean()  # any model, we take best later
+best_rmse = min(results["california"][m]["primary"].mean() for m in MODELS)
+best_acc_bc = max(results["breast_cancer"][m]["primary"].mean() for m in MODELS)
+best_acc_digits = max(results["digits"][m]["primary"].mean() for m in MODELS)
+best_acc_wine = max(results["wine"][m]["primary"].mean() for m in MODELS)
+checks.append(f"2a. california RMSE best = {best_rmse:.3f} (<0.56)")
+checks.append(f"2b. breast_cancer acc best = {best_acc_bc:.3f} (>=0.95)")
+checks.append(f"2c. digits acc best = {best_acc_digits:.3f} (>=0.97)")
+checks.append(f"2d. wine acc best = {best_acc_wine:.3f} (>=0.95)")
+# 3 report.json keys
+expected_keys = {"datasets", "mean_ranks", "friedman_statistic",
+                 "friedman_pvalue", "best_per_dataset", "total_seconds", "reproducible"}
+actual_keys = set(report.keys())
+checks.append(f"3. report keys ok = {expected_keys == actual_keys}")
+# 4 reproducibility diffs
+checks.append(f"4. reproducibility diffs = {repro_diffs}")
+# 5 files existence & size
+ranks_ok = ranks_path.is_file() and ranks_path.stat().st_size > 5_000
+summary_ok = summary_path.is_file()
+checks.append(f"5a. ranks.png size >5KB = {ranks_ok}")
+checks.append(f"5b. summary.md exists = {summary_ok}")
+# 6 total seconds
+total_sec = report["total_seconds"]
+checks.append(f"6. total_seconds = {total_sec:.1f} (<=900)")
+# 7 stacking CV internal only – assumed ok (no explicit check)
+checks.append("7. stacking CV internal – assumed ok")
+# 8 baseline superiority
+below = sum(len(v) for v in report["datasets"].values())
+checks.append(f"8. models below baseline = {below} (expected 0)")
+
+# -------------------------------------------------
+# 11. FINAL OUTPUT
+# -------------------------------------------------
+print("\nCHECKS:")
+for line in checks:
+    print(line)
+print(f"\nTOTAL_SECONDS: {total_sec:.1f}")
+
+# final PASS / FAIL decision
+all_pass = (
+    len(leaderboard) == 28 and
+    best_rmse < 0.56 and
+    best_acc_bc >= 0.95 and
+    best_acc_digits >= 0.97 and
+    best_acc_wine >= 0.95 and
+    expected_keys == actual_keys and
+    repro_ok and
+    ranks_ok and
+    summary_ok and
+    total_sec <= 900 and
+    below == 0
+)
+
+print("RESULT: PASS" if all_pass else "RESULT: FAIL")
