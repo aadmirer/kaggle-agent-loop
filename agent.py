@@ -67,7 +67,7 @@ def groq_model():
     return "openai/gpt-oss-120b"
 
 def groq_chat(prompt, max_tokens=800):
-    if not GROQ:
+    if not GROQ or "groq" in SKIP:
         return None
     for i in range(2):
         try:
@@ -87,7 +87,86 @@ def groq_chat(prompt, max_tokens=800):
         return (r.json()["choices"][0]["message"].get("content") or "").strip()
     return None
 
-GMODEL = gemini_model() if GK else None
+SKIP = read("skip.txt").lower()
+
+def oa_chat(base, key, model, prompt, max_tokens=4000):
+    try:
+        r = requests.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"},
+                          json={"model": model, "messages": [{"role": "user", "content": prompt}],
+                                "temperature": 0.2, "max_tokens": max_tokens}, timeout=300)
+    except requests.RequestException as e:
+        print(model, "network error:", e)
+        return None
+    if r.status_code != 200:
+        print(model, "HTTP", r.status_code, r.text[:200])
+        return None
+    try:
+        return (r.json()["choices"][0]["message"].get("content") or "").strip() or None
+    except Exception:
+        return None
+
+def ranked(ids, prefs, limit=3):
+    out = []
+    for p in prefs:
+        for i in ids:
+            if p in i.lower() and i not in out:
+                out.append(i)
+    return out[:limit]
+
+def via_list(base, key, prefs, prompt, only_free=False):
+    try:
+        r = requests.get(f"{base}/models", headers={"Authorization": f"Bearer {key}"}, timeout=30)
+        ids = [x["id"] for x in r.json().get("data", [])]
+    except Exception as e:
+        print("model list failed:", e)
+        return None
+    if only_free:
+        ids = [i for i in ids if i.endswith(":free")]
+    for m in ranked(ids, prefs):
+        print("trying", m)
+        t = oa_chat(base, key, m, prompt)
+        if t:
+            return t
+    return None
+
+def fb_nvidia(prompt):
+    k = os.environ.get("NVIDIA_API_KEY")
+    if not k:
+        return None
+    m = os.environ.get("NVIDIA_MODEL")
+    base = "https://integrate.api.nvidia.com/v1"
+    if m:
+        return oa_chat(base, k, m, prompt)
+    return via_list(base, k, ["kimi", "glm", "qwen3", "nemotron", "gpt-oss"], prompt)
+
+def fb_openrouter(prompt):
+    k = os.environ.get("OPENROUTER_API_KEY")
+    if not k:
+        return None
+    m = os.environ.get("OPENROUTER_MODEL")
+    base = "https://openrouter.ai/api/v1"
+    if m:
+        return oa_chat(base, k, m, prompt)
+    return via_list(base, k, ["qwen3-coder", "glm", "kimi", "gpt-oss", "nemotron", "deepseek", "gemma"], prompt, only_free=True)
+
+def fb_cloudflare(prompt):
+    k, acc = os.environ.get("CF_API_TOKEN"), os.environ.get("CF_ACCOUNT_ID")
+    if not (k and acc):
+        return None
+    m = os.environ.get("CF_MODEL") or "@cf/openai/gpt-oss-120b"
+    return oa_chat(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/v1", k, m, prompt)
+
+def fallback_chain(prompt):
+    for name, fn in (("nvidia", fb_nvidia), ("openrouter", fb_openrouter), ("cloudflare", fb_cloudflare)):
+        if name in SKIP:
+            continue
+        print("trying fallback writer:", name)
+        t = fn(prompt[:20000])
+        if t:
+            return t, name
+    return None, None
+
+GMODEL = gemini_model() if GK and "gemini" not in SKIP else None
 print("Writer: gemini model =", GMODEL, "| groq fallback =", bool(GROQ))
 
 def ask(prompt):
@@ -123,7 +202,10 @@ def ask(prompt):
     txt = groq_chat(prompt[:14000], 4000)
     if txt:
         return txt, "groq"
-    raise RuntimeError("Both Gemini and Groq failed: " + str(last))
+    t2, who = fallback_chain(prompt)
+    if t2:
+        return t2, who
+    raise RuntimeError("All writers failed (gemini, groq, nvidia, openrouter, cloudflare): " + str(last))
 
 def extract_code(t):
     m = re.search(r"```(?:python)?\n(.*?)```", t, re.S)
