@@ -65,11 +65,11 @@ def get_model_and_params(name, task):
             }
         if name == "RF":
             return RandomForestRegressor(random_state=42, n_jobs=1), {
-                "n_estimators": [40, 60, 80], "max_depth": [None, 10, 15]
+                "n_estimators": [50, 80], "max_depth": [None, 12]
             }
         if name == "HGB":
             return HistGradientBoostingRegressor(random_state=42), {
-                "max_iter": [40, 60, 80], "learning_rate": [0.05, 0.1], "max_leaf_nodes": [15, 31]
+                "max_iter": [50, 80], "learning_rate": [0.05, 0.1], "max_leaf_nodes": [20, 31]
             }
         if name == "MLP":
             return Pipeline([("sc", StandardScaler()), ("m", MLPRegressor(max_iter=160, random_state=42))]), {
@@ -77,7 +77,7 @@ def get_model_and_params(name, task):
             }
         if name == "Stacking":
             base = [
-                ("lin", Ridge(random_state=42)),
+                ("lin", Pipeline([("sc", StandardScaler()), ("m", Ridge(random_state=42))])),
                 ("rf", RandomForestRegressor(n_estimators=40, random_state=42, n_jobs=1)),
                 ("hgb", HistGradientBoostingRegressor(max_iter=40, random_state=42))
             ]
@@ -95,11 +95,11 @@ def get_model_and_params(name, task):
             }
         if name == "RF":
             return RandomForestClassifier(random_state=42, n_jobs=1), {
-                "n_estimators": [40, 60, 80], "max_depth": [None, 10, 15]
+                "n_estimators": [50, 80], "max_depth": [None, 12]
             }
         if name == "HGB":
             return HistGradientBoostingClassifier(random_state=42), {
-                "max_iter": [40, 60, 80], "learning_rate": [0.05, 0.1], "max_leaf_nodes": [15, 31]
+                "max_iter": [50, 80], "learning_rate": [0.05, 0.1], "max_leaf_nodes": [20, 31]
             }
         if name == "MLP":
             return Pipeline([("sc", StandardScaler()), ("m", MLPClassifier(max_iter=160, random_state=42))]), {
@@ -140,30 +140,28 @@ def main():
     model_names = ["Linear", "KNN", "SVM", "RF", "HGB", "MLP", "Stacking"]
     records, dinfo = [], {}
 
-    log("Testing reproducibility on breast_cancer")
+    log("Checking reproducibility on breast_cancer")
     X_bc, y_bc, task_bc, _ = load_data("breast_cancer")
-    lin1, _, _ = eval_model("Linear", task_bc, X_bc, y_bc)
-    rf1, _, _ = eval_model("RF", task_bc, X_bc, y_bc)
-    lin2, _, _ = eval_model("Linear", task_bc, X_bc, y_bc)
-    rf2, _, _ = eval_model("RF", task_bc, X_bc, y_bc)
-    reproducible = (abs(lin1 - lin2) < 1e-9) and (abs(rf1 - rf2) < 1e-9)
-    log(f"Reproducibility: {reproducible}")
+    bc_lin_1 = eval_model("Linear", task_bc, X_bc, y_bc)
+    bc_lin_2 = eval_model("Linear", task_bc, X_bc, y_bc)
+    bc_rf_1 = eval_model("RF", task_bc, X_bc, y_bc)
+    bc_rf_2 = eval_model("RF", task_bc, X_bc, y_bc)
+    reproducible = (abs(bc_lin_1[0] - bc_lin_2[0]) < 1e-9) and (abs(bc_rf_1[0] - bc_rf_2[0]) < 1e-9)
+    log(f"Reproducibility verified: {reproducible}")
 
     for dname in datasets:
-        log(f"Starting {dname}")
+        log(f"Processing dataset: {dname}")
         X, y, task, metric = load_data(dname)
         dinfo[dname] = {"task": task, "n_rows": int(len(y))}
         for mname in model_names:
             t0_m = time.time()
             if dname == "breast_cancer" and mname == "Linear":
-                mean_s, std_s, fit_s = lin1, 0.0, 0.0
-                mean_s, std_s, fit_s = eval_model(mname, task, X, y)
+                mean_s, std_s, fit_s = bc_lin_1
             elif dname == "breast_cancer" and mname == "RF":
-                mean_s, std_s, fit_s = rf1, 0.0, 0.0
-                mean_s, std_s, fit_s = eval_model(mname, task, X, y)
+                mean_s, std_s, fit_s = bc_rf_1
             else:
                 mean_s, std_s, fit_s = eval_model(mname, task, X, y)
-            log(f"{dname} {mname}: {mean_s:.4f} in {time.time()-t0_m:.1f}s")
+            log(f"{dname} | {mname}: {mean_s:.4f} in {time.time()-t0_m:.1f}s")
             records.append({
                 "dataset": dname, "model": mname, "metric": metric,
                 "mean": mean_s, "std": std_s, "fit_seconds": fit_s
@@ -171,7 +169,7 @@ def main():
 
     df = pd.DataFrame(records)
     df.to_csv(OUT_DIR / "leaderboard.csv", index=False)
-    log("leaderboard.csv written")
+    log("Saved leaderboard.csv")
 
     rank_matrix = []
     best_per_dataset = {}
@@ -193,41 +191,44 @@ def main():
 
     tot_sec = float(time.time() - T0)
     rep = {
-        "datasets": dinfo, "mean_ranks": mean_ranks,
-        "friedman_statistic": float(stat), "friedman_pvalue": float(pval),
-        "best_per_dataset": best_per_dataset, "total_seconds": tot_sec,
+        "datasets": dinfo,
+        "mean_ranks": mean_ranks,
+        "friedman_statistic": float(stat),
+        "friedman_pvalue": float(pval),
+        "best_per_dataset": best_per_dataset,
+        "total_seconds": tot_sec,
         "reproducible": bool(reproducible)
     }
     with open(OUT_DIR / "report.json", "w") as f:
         json.dump(rep, f, indent=2)
-    log("report.json written")
+    log("Saved report.json")
 
-    # ranks.png
-    plt.figure(figsize=(7, 4))
+    # Plot ranks
+    plt.figure(figsize=(7, 4.5))
     sm = sorted(mean_ranks.keys(), key=lambda m: mean_ranks[m])
     sr = [mean_ranks[m] for m in sm]
-    plt.barh(sm, sr, color="#2b5c8f")
+    plt.barh(sm, sr, color="#1f77b4")
     plt.xlabel("Mean Rank (lower is better)")
     plt.title("Model Mean Ranks across 4 Datasets")
     plt.gca().invert_yaxis()
     plt.tight_layout()
     plt.savefig(OUT_DIR / "ranks.png", dpi=120)
     plt.close()
-    log("ranks.png written")
+    log("Saved ranks.png")
 
-    # summary.md
-    md = ["# Summary", "## Best Models per Dataset"]
+    # Summary
+    md = ["# Benchmark Summary", "", "## Best Model per Dataset"]
     for d in datasets:
         md.append(f"- **{d}**: {best_per_dataset[d]} ({dinfo[d]['best_value']:.4f})")
-    md.extend(["", "## Mean Ranks", "| Model | Rank |", "|---|---|"])
+    md.extend(["", "## Mean Ranks", "| Model | Mean Rank |", "|---|---|"])
     for m in sm:
         md.append(f"| {m} | {mean_ranks[m]:.2f} |")
-    md.append(f"\nFriedman stat={stat:.3f}, p={pval:.4f}")
+    md.append(f"\nFriedman test statistic: {stat:.3f}, p-value: {pval:.4e}")
     with open(OUT_DIR / "summary.md", "w") as f:
         f.write("\n".join(md) + "\n")
-    log("summary.md written")
+    log("Saved summary.md")
 
-    # Validation Checks
+    # Final Validation
     print(f"TOTAL_SECONDS={tot_sec:.1f}")
     print("CHECKS")
     failed = []
@@ -247,8 +248,8 @@ def main():
 
     with open(OUT_DIR / "report.json") as f:
         rj = json.load(f)
-    rkeys = {"datasets", "mean_ranks", "friedman_statistic", "friedman_pvalue", "best_per_dataset", "total_seconds", "reproducible"}
-    c3_ok = rkeys.issubset(rj.keys())
+    req_keys = {"datasets", "mean_ranks", "friedman_statistic", "friedman_pvalue", "best_per_dataset", "total_seconds", "reproducible"}
+    c3_ok = req_keys.issubset(rj.keys())
     print(f"3 report_keys={c3_ok} ok={c3_ok}")
     if not c3_ok: failed.append(3)
 
