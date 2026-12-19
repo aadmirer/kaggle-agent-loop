@@ -3,4 +3,4 @@
 - Never print secrets, tokens or keys.
 - CPU only unless goals.md explicitly says GPU.
 - Print exactly one final line: RESULT: PASS or RESULT: FAIL, as defined in goals.md.
-- always print the Python version first
+- Never weaken or fake the pass condition just to make a test pass.
