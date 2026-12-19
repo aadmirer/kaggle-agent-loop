@@ -30,7 +30,7 @@ def main():
     kf = KFold(n_splits=5, shuffle=True, random_state=42)
     models = {
         "Ridge": Pipeline(
-            [("scaler", StandardScaler()), ("ridge", Ridge(random_state=42))]
+            [("scaler", StandardScaler()), ("ridge", Ridge())]
         ),
         "RandomForest": RandomForestRegressor(
             n_estimators=100, random_state=42, n_jobs=-1
@@ -66,6 +66,11 @@ def main():
         if cv_rmse < best_cv_rmse:
             best_cv_rmse = cv_rmse
             best_model_name = name
+
+    if best_model_name is None:
+        print("Checks failed: No model was evaluated successfully.")
+        print("RESULT: FAIL")
+        return
 
     # 3. Pick best by CV RMSE, refit on full training set, evaluate on held-out 20%
     best_model = models[best_model_name]
