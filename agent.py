@@ -302,6 +302,28 @@ def commit(msg):
     sh("git pull --rebase")
     sh("git push")
 
+import atexit
+STATS = []
+_ask, _review, _diag, _rk = ask, review, diagnose, run_kaggle
+def ask(prompt):
+    t = time.time(); text, w = _ask(prompt)
+    STATS.append(("write", w, round(time.time() - t, 1), f"{len(text)} chars")); return text, w
+def review(g, c, l):
+    t = time.time(); a, x = _review(g, c, l)
+    STATS.append(("review", "groq", round(time.time() - t, 1), {True: "approved", False: "rejected", None: "unavailable"}[a])); return a, x
+def diagnose(g, c, l):
+    t = time.time(); d = _diag(g, c, l)
+    STATS.append(("diagnose", "groq", round(time.time() - t, 1), f"{len(d)} chars")); return d
+def run_kaggle(k):
+    t = time.time(); ok, log = _rk(k)
+    STATS.append(("kaggle", "kaggle", round(time.time() - t, 1), "ok" if ok else "failed")); return ok, log
+T0 = time.time()
+def _report():
+    lines = [f"{s[0]:9}{s[1]:12}{s[2]:>7}s  {s[3]}" for s in STATS]
+    txt = "BENCH total %.0fs\n" % (time.time() - T0) + "\n".join(lines)
+    print(txt); tg(txt)
+atexit.register(_report)
+
 kid = json.loads(read("kaggle/kernel-metadata.json"))["id"]
 goals = read("goals.md")
 last_tail = ""
