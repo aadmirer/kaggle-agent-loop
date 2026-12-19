@@ -1,6 +1,5 @@
 import json
 import os
-import sys
 
 def sieve(n):
     is_prime = [True] * n
@@ -30,41 +29,32 @@ def main():
     try:
         with open(report_path, "w", encoding="utf-8") as f:
             json.dump(data, f)
-    except Exception as e:
-        print(f"RESULT: FAIL - failed to write {report_path}: {e}")
+    except Exception:
+        print("RESULT: FAIL")
         return
 
     # Verify pass conditions
     if not os.path.exists(report_path):
-        print("RESULT: FAIL - report.json does not exist")
+        print("RESULT: FAIL")
         return
 
     try:
         with open(report_path, "r", encoding="utf-8") as f:
             loaded = json.load(f)
-    except Exception as e:
-        print(f"RESULT: FAIL - invalid JSON: {e}")
+    except Exception:
+        print("RESULT: FAIL")
         return
 
     if not isinstance(loaded, dict):
-        print("RESULT: FAIL - JSON root is not an object")
+        print("RESULT: FAIL")
         return
 
-    expected_keys = {"count", "largest", "sum"}
-    if set(loaded.keys()) != expected_keys:
-        print(f"RESULT: FAIL - keys mismatch: {set(loaded.keys())} != {expected_keys}")
+    if set(loaded.keys()) != {"count", "largest", "sum"}:
+        print("RESULT: FAIL")
         return
 
-    if loaded["count"] != prime_count:
-        print(f"RESULT: FAIL - count mismatch: {loaded['count']} != {prime_count}")
-        return
-
-    if loaded["largest"] != prime_largest:
-        print(f"RESULT: FAIL - largest mismatch: {loaded['largest']} != {prime_largest}")
-        return
-
-    if loaded["sum"] != 5736396:
-        print(f"RESULT: FAIL - sum mismatch: {loaded['sum']} != 5736396")
+    if loaded["count"] != prime_count or loaded["largest"] != prime_largest or loaded["sum"] != 5736396:
+        print("RESULT: FAIL")
         return
 
     print("RESULT: PASS")
