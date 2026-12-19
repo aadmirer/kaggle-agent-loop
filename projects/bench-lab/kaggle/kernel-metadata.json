@@ -1,0 +1,19 @@
+{
+    "id":  "admirer1/agent-bench-lab",
+    "title":  "agent-bench-lab",
+    "code_file":  "main.py",
+    "language":  "python",
+    "kernel_type":  "script",
+    "is_private":  true,
+    "enable_gpu":  false,
+    "enable_internet":  true,
+    "dataset_sources":  [
+
+                        ],
+    "competition_sources":  [
+
+                            ],
+    "kernel_sources":  [
+
+                       ]
+}
