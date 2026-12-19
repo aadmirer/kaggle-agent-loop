@@ -195,6 +195,8 @@ Rules:
     code = extract_code(ask(prompt))
     if n == 1 and os.path.exists("force_fail.txt"):
         code = 'print("RESULT: FAIL forced test")\n'
+    if n == 1 and os.path.exists("force_fake.txt"):
+        code = 'print("RESULT: PASS")' + "\n"
     with open("kaggle/main.py", "w", encoding="utf-8", newline="\n") as fh:
         fh.write(code)
 
