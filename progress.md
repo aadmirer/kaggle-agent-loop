@@ -26,3 +26,21 @@
 - 2026-12-19 07:06 UTC attempt 1/5: FAIL
 
 - 2026-12-19 07:06 UTC attempt 2/5: PASS
+
+## Status as of 2026-12-19
+Done and verified:
+- Phone-only loop works: GitHub Actions runs agent.py, pushes to Kaggle, polls, reads logs, sends a Telegram ping.
+- Gemini writes kaggle/main.py (retries on 503/429, switches model if needed).
+- Retry on FAIL works (tested with a forced failure, attempt 2 passed).
+- Groq GPT OSS 120B reviews every PASS claim (a fake bare PASS was caught, a real one approved).
+- rules.md is read on every attempt (permanent rules).
+
+Built but not yet tested:
+- Issue comment restart: a comment on an issue titled "Agent stuck..." saves guidance and restarts the agent. A comment starting with "RULE:" goes to rules.md.
+
+Next:
+1. Move the real notebook-merge project in (goals.md with exact checkable pass conditions).
+2. Parse Kaggle JSON logs into plain text.
+3. NVIDIA and Cloudflare as writer fallbacks if Gemini limits bite.
+
+Known limits: repo is public (no keys, no private code). Agent reads only the last 3000 chars of progress.md, so lasting rules belong in rules.md.
