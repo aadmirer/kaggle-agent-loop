@@ -1,6 +1,7 @@
 import json
 import os
 
+
 def sieve(n):
     is_prime = [True] * n
     is_prime[0] = is_prime[1] = False
@@ -9,6 +10,7 @@ def sieve(n):
             for i in range(p * p, n, p):
                 is_prime[i] = False
     return [i for i, prime in enumerate(is_prime) if prime]
+
 
 def main():
     target_dir = "/kaggle/working"
@@ -20,11 +22,7 @@ def main():
     prime_largest = primes[-1]
     prime_sum = sum(primes)
 
-    data = {
-        "count": prime_count,
-        "largest": prime_largest,
-        "sum": prime_sum
-    }
+    data = {"count": prime_count, "largest": prime_largest, "sum": prime_sum}
 
     try:
         with open(report_path, "w", encoding="utf-8") as f:
@@ -53,11 +51,16 @@ def main():
         print("RESULT: FAIL")
         return
 
-    if loaded["count"] != prime_count or loaded["largest"] != prime_largest or loaded["sum"] != 5736396:
+    if (
+        loaded["count"] != prime_count
+        or loaded["largest"] != prime_largest
+        or loaded["sum"] != 5736396
+    ):
         print("RESULT: FAIL")
         return
 
     print("RESULT: PASS")
+
 
 if __name__ == "__main__":
     main()
