@@ -1,5 +1,5 @@
 # HANDOFF - kaggle-agent-loop
-Generated: 2026-12-19 11:50 UTC / 2026-12-19 17:20 IST | commit bcb7a3b
+Generated: 2026-12-19 16:03 UTC / 2026-12-19 21:33 IST | commit 74bbb40
 
 ## 0. INSTRUCTIONS TO THE NEW CLAUDE
 ```
@@ -141,6 +141,12 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 ## 5. LAST 15 COMMITS
 ```
+74bbb40 | 2026-12-19 12:49 | optimize round 2: reverted
+7506c73 | 2026-12-19 12:36 | optimize round 1: reverted
+0e514b5 | 2026-12-19 12:34 | agent attempt 3: PASS
+4b9ffa7 | 2026-12-19 12:09 | agent attempt 2: FAIL
+ab6bd39 | 2026-12-19 12:03 | agent attempt 1: FAIL
+5b52081 | 2026-12-19 11:50 | chore: refresh HANDOFF.md [skip ci]
 bcb7a3b | 2026-12-19 17:19 | Add council/debate + optimizer (opt-in) and bench-lab stress-test project
 61a7d14 | 2026-12-19 11:39 | agent attempt 1: PASS
 d5e325f | 2026-12-19 11:35 | chore: refresh HANDOFF.md [skip ci]
@@ -150,12 +156,6 @@ bda44eb | 2026-12-19 16:07 | Update rules.md
 369acb8 | 2026-12-19 10:25 | agent attempt 1: PASS
 c40ca5a | 2026-12-19 15:50 | Fewer Gemini retries; Cloudflare reviewer uses a different model family
 1a7ac53 | 2026-12-19 10:17 | agent attempt 1: PASS
-2a576ba | 2026-12-19 15:23 | Fix false PASS after pre-review rejection; calmer pre-review prompt
-71a3ce7 | 2026-12-19 09:49 | agent attempt 1: PASS
-96de29a | 2026-12-19 15:16 | Pre-review: verdict first line, tolerate markdown in verdict
-75dbc55 | 2026-12-19 09:41 | agent attempt 1: PASS
-fc5467f | 2026-12-19 15:09 | Pre-review: more tokens so Groq can finish reasoning
-b1da653 | 2026-12-19 08:58 | agent attempt 2: PASS
 ```
 
 ## 6. REPO TREE
@@ -197,4 +197,4 @@ rules.md
 ```
 
 ## 7. OTHER PROJECTS (last progress line)
-- bench-lab: ```
+- bench-lab: - 2026-12-19 12:49 UTC optimize round 2/2 (groq): 550s -> 638.1s reverted (not PASS or not >5% faster)
