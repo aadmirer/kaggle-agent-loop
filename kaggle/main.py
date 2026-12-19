@@ -4,7 +4,11 @@ import time
 import numpy as np
 import pandas as pd
 from sklearn.datasets import fetch_california_housing
-from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.ensemble import (
+    HistGradientBoostingRegressor,
+    RandomForestRegressor,
+    ExtraTreesRegressor,
+)
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_squared_error, r2_score
@@ -35,9 +39,12 @@ def main():
     models = {
         "Ridge": Pipeline([("scaler", StandardScaler()), ("ridge", Ridge())]),
         "RandomForest": RandomForestRegressor(
-            n_estimators=100, random_state=42, n_jobs=-1
+            n_estimators=500, random_state=42, n_jobs=-1
         ),
         "HistGradientBoosting": HistGradientBoostingRegressor(random_state=42),
+        "ExtraTrees": ExtraTreesRegressor(
+            n_estimators=500, random_state=42, n_jobs=-1
+        ),
     }
 
     comparison = []
@@ -145,8 +152,7 @@ def main():
                 f"predictions.csv has {row_count} rows, expected exactly 4128."
             )
 
-    # Check 4: report.json is valid JSON
-    # Check 5: report.json contains feature_importances with 8 values
+    # Check 4 & 5: report.json validity and feature_importances length
     if not os.path.exists(report_path):
         failed_checks.append("report.json does not exist.")
     else:
@@ -163,7 +169,7 @@ def main():
             else:
                 print(
                     f"Check 5 PASS: 'feature_importances' present with exactly "
-                    f"{len(parsed_json['feature_importances'])} values: {parsed_json['feature_importances']}"
+                    f"{len(parsed_json['feature_importances'])} values."
                 )
         except Exception as e:
             failed_checks.append(f"report.json could not be parsed: {e}")
