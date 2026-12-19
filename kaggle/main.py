@@ -5,9 +5,9 @@ import numpy as np
 import pandas as pd
 from sklearn.datasets import fetch_california_housing
 from sklearn.ensemble import (
+    ExtraTreesRegressor,
     HistGradientBoostingRegressor,
     RandomForestRegressor,
-    ExtraTreesRegressor,
 )
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import Ridge
@@ -39,11 +39,11 @@ def main():
     models = {
         "Ridge": Pipeline([("scaler", StandardScaler()), ("ridge", Ridge())]),
         "RandomForest": RandomForestRegressor(
-            n_estimators=500, random_state=42, n_jobs=-1
+            n_estimators=100, random_state=42, n_jobs=-1
         ),
         "HistGradientBoosting": HistGradientBoostingRegressor(random_state=42),
         "ExtraTrees": ExtraTreesRegressor(
-            n_estimators=500, random_state=42, n_jobs=-1
+            n_estimators=100, random_state=42, n_jobs=-1
         ),
     }
 
@@ -120,10 +120,10 @@ def main():
     with open(report_path, "w") as f:
         json.dump(report_data, f, indent=2)
 
-    # Validate pass criteria with explicit logged evidence
+    # Validate pass criteria with explicit checks
     failed_checks = []
 
-    # Check 1: 3 models compared with 5-fold CV
+    # Check 1: at least 3 models compared with 5-fold CV
     if len(comparison) >= 3:
         print(f"Check 1 PASS: {len(comparison)} models compared using 5-fold CV.")
     else:
