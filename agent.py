@@ -367,6 +367,9 @@ def prereview(goals_txt, code):
 Find real defects that would make it fail or pass falsely: data leakage, hardcoded answers,
 a pass condition that is not truly checked, missing output files, wrong file paths, wrong row counts,
 unhandled imports. Do not nitpick style.
+Values stated in the goal (row counts, thresholds, column names) are requirements, not hardcoding.
+Printing diagnostics before the final RESULT line is allowed. Reject ONLY for a defect that would make the script
+fail a stated pass clause or print PASS without checking it. When unsure, APPROVE.
 
 GOAL AND PASS CONDITION:
 {goals_txt[:2500]}
@@ -474,6 +477,7 @@ Rules:
     pre_ok, pre_txt = prereview(goals, code)
     if pre_ok is False and PRE_REJECTS < 2:
         PRE_REJECTS += 1
+        ok = False
         log = "PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):\n" + pre_txt
         print(log[:800])
     else:
@@ -492,7 +496,7 @@ Rules:
         else:
             note = "(reviewed)"
     else:
-        d = diagnose(goals, code, tail)
+        d = "" if log.startswith("PRE-REVIEW REJECTED") else diagnose(goals, code, tail)
         if d:
             note = "DIAGNOSIS:\n" + d
     verdict = "PASS" if passed else "FAIL"
