@@ -1,5 +1,5 @@
 # HANDOFF - kaggle-agent-loop
-Generated: 2026-12-19 16:03 UTC / 2026-12-19 21:33 IST | commit 74bbb40
+Generated: 2026-12-19 19:43 UTC / 2026-12-20 01:13 IST | commit 64ffc6a
 
 ## 0. INSTRUCTIONS TO THE NEW CLAUDE
 ```
@@ -141,6 +141,8 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 ## 5. LAST 15 COMMITS
 ```
+64ffc6a | 2026-12-20 01:13 | Full-script review, syntax gate, council routing; tougher bench-lab
+16e26c3 | 2026-12-19 16:03 | chore: refresh HANDOFF.md [skip ci]
 74bbb40 | 2026-12-19 12:49 | optimize round 2: reverted
 7506c73 | 2026-12-19 12:36 | optimize round 1: reverted
 0e514b5 | 2026-12-19 12:34 | agent attempt 3: PASS
@@ -154,8 +156,6 @@ d5e325f | 2026-12-19 11:35 | chore: refresh HANDOFF.md [skip ci]
 c176da6 | 2026-12-19 16:08 | Update rules.md
 bda44eb | 2026-12-19 16:07 | Update rules.md
 369acb8 | 2026-12-19 10:25 | agent attempt 1: PASS
-c40ca5a | 2026-12-19 15:50 | Fewer Gemini retries; Cloudflare reviewer uses a different model family
-1a7ac53 | 2026-12-19 10:17 | agent attempt 1: PASS
 ```
 
 ## 6. REPO TREE
@@ -171,6 +171,7 @@ docs/
   HANDOFF_GUIDE.md
   HOW_IT_WORKS.md
   PROJECT.md
+  REVIEW.md
   ROADMAP.md
   WHY.md
 kaggle/
@@ -185,6 +186,7 @@ tools/
   new_project.ps1
   update_handoff.py
   wire_council.py
+  wire_fullreview.py
   wire_projects.py
 .gitignore
 agent.py
