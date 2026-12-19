@@ -7,4 +7,4 @@ Build a complete ML pipeline on the California housing dataset (sklearn.datasets
 5. Save predictions to /kaggle/working/predictions.csv and the model comparison to /kaggle/working/report.json.
 
 # Pass condition
-Print RESULT: PASS only if: at least 3 models were compared with 5-fold CV, held-out RMSE is below 0.52 (target units of 100k USD), predictions.csv has exactly 4128 rows, report.json is valid JSON, and the held-out set was never used for model selection. Otherwise print RESULT: FAIL and say which check failed.
+Print RESULT: PASS only if: at least 3 models were compared with 5-fold CV, held-out RMSE is below 0.52 (target units of 100k USD), predictions.csv has exactly 4128 rows, report.json is valid JSON, and the held-out set was never used for model selection, report.json must also contain the key "feature_importances" with 8 values. Otherwise print RESULT: FAIL and say which check failed.
