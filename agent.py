@@ -153,7 +153,7 @@ def fb_cloudflare(prompt):
     k, acc = os.environ.get("CF_API_TOKEN"), os.environ.get("CF_ACCOUNT_ID")
     if not (k and acc):
         return None
-    m = os.environ.get("CF_MODEL") or "@cf/openai/gpt-oss-120b"
+    m = os.environ.get("CF_MODEL") or "@cf/zai-org/glm-4.7-flash"
     return oa_chat(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/v1", k, m, prompt)
 
 def fallback_chain(prompt):
@@ -173,7 +173,7 @@ def ask(prompt):
     global GMODEL
     last = None
     if GK and GMODEL:
-        for i in range(4):
+        for i in range(2):
             try:
                 r = requests.post(f"{G}/models/{GMODEL}:generateContent", headers={"x-goog-api-key": GK},
                                   json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=180)
