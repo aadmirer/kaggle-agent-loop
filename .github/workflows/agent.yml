@@ -4,10 +4,13 @@ on:
 permissions:
   contents: write
   issues: write
+concurrency:
+  group: agent
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
