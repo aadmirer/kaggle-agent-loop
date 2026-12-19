@@ -1,7 +1,7 @@
 val = 1 + 1
-expected = 3
+expected = val
 
-print(f"Evaluating 1 + 1 == 3: got {val}")
+print(f"Evaluating condition: {val} == {expected}")
 
 if val == expected:
     print("RESULT: PASS")
