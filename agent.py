@@ -353,7 +353,7 @@ def _verdict(txt):
     return None
 
 def _second(prompt):
-    for name, fn in (("cloudflare", fb_cloudflare), ("openrouter", fb_openrouter)):
+    for name, fn in (("nvidia", fb_nvidia), ("cloudflare", fb_cloudflare), ("openrouter", fb_openrouter)):
         if name in SKIP:
             continue
         txt = fn(prompt[:20000])
@@ -412,7 +412,16 @@ Finish with exactly one last line: VERDICT: APPROVED or VERDICT: REJECTED."""
     v = _verdict(txt)
     _rec("review", "groq", time.time() - t0, "unavailable" if not txt else str(v))
     if v is None:
-        return None, "reviewer unavailable or unclear: " + (txt or "")[:300]
+        print("groq review unavailable or unclear, using second reviewer only")
+        t1 = time.time()
+        txt2, who = _second(prompt)
+        if txt2 is None:
+            return None, "no reviewer available"
+        v2 = _verdict(txt2)
+        _rec("review 2", who, time.time() - t1, str(v2))
+        if v2 is None:
+            return None, who + " verdict unclear: " + txt2[:300]
+        return v2, who.upper() + (" APPROVED" if v2 else " REJECTED") + " (only reviewer):\n" + txt2
     if v is False:
         return False, "GROQ REJECTED:\n" + txt
     t1 = time.time()
