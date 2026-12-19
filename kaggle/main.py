@@ -4,11 +4,7 @@ import time
 import numpy as np
 import pandas as pd
 from sklearn.datasets import fetch_california_housing
-from sklearn.ensemble import (
-    ExtraTreesRegressor,
-    HistGradientBoostingRegressor,
-    RandomForestRegressor,
-)
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_squared_error, r2_score
@@ -32,7 +28,7 @@ def main():
     print(
         f"Dataset split: train={len(X_train)} rows (80%), test={len(X_test)} rows (20%)."
     )
-    print("Held-out set is strictly isolated and never used for model selection.")
+    print("Held-out test set is strictly isolated and never used for model selection.")
 
     # 2. Train and compare at least 3 different model types using 5-fold CV on training set
     kf = KFold(n_splits=5, shuffle=True, random_state=42)
@@ -42,9 +38,6 @@ def main():
             n_estimators=100, random_state=42, n_jobs=-1
         ),
         "HistGradientBoosting": HistGradientBoostingRegressor(random_state=42),
-        "ExtraTrees": ExtraTreesRegressor(
-            n_estimators=100, random_state=42, n_jobs=-1
-        ),
     }
 
     comparison = []
