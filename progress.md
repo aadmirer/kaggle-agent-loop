@@ -71,3 +71,5 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 - 2026-12-19 08:02 UTC attempt 4/5 (cloudflare): FAIL
 
 - 2026-12-19 08:03 UTC attempt 5/5 (cloudflare): FAIL
+
+- 2026-12-19 08:11 UTC attempt 1/5 (gemini): PASS
