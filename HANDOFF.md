@@ -1,5 +1,5 @@
 # HANDOFF - kaggle-agent-loop
-Generated: 2026-12-19 19:50 UTC / 2026-12-20 01:20 IST | commit 874dbaa
+Generated: 2026-12-19 22:46 UTC / 2026-12-20 04:16 IST | commit c80b3f6
 
 ## 0. INSTRUCTIONS TO THE NEW CLAUDE
 ```
@@ -141,6 +141,12 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 ## 5. LAST 15 COMMITS
 ```
+c80b3f6 | 2026-12-19 20:44 | agent attempt 5: FAIL
+f786dda | 2026-12-19 20:37 | agent attempt 4: FAIL
+6ed57b6 | 2026-12-19 20:21 | agent attempt 3: FAIL
+9cf28df | 2026-12-19 20:05 | agent attempt 2: FAIL
+ab9e7a1 | 2026-12-19 19:50 | agent attempt 1: FAIL
+f138860 | 2026-12-19 19:50 | chore: refresh HANDOFF.md [skip ci]
 874dbaa | 2026-12-19 19:43 | chore: refresh HANDOFF.md [skip ci]
 64ffc6a | 2026-12-20 01:13 | Full-script review, syntax gate, council routing; tougher bench-lab
 16e26c3 | 2026-12-19 16:03 | chore: refresh HANDOFF.md [skip ci]
@@ -150,12 +156,6 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 4b9ffa7 | 2026-12-19 12:09 | agent attempt 2: FAIL
 ab6bd39 | 2026-12-19 12:03 | agent attempt 1: FAIL
 5b52081 | 2026-12-19 11:50 | chore: refresh HANDOFF.md [skip ci]
-bcb7a3b | 2026-12-19 17:19 | Add council/debate + optimizer (opt-in) and bench-lab stress-test project
-61a7d14 | 2026-12-19 11:39 | agent attempt 1: PASS
-d5e325f | 2026-12-19 11:35 | chore: refresh HANDOFF.md [skip ci]
-11ce75d | 2026-12-19 17:05 | Restructure: docs/, projects/, tools/, HANDOFF.md + handoff workflow
-c176da6 | 2026-12-19 16:08 | Update rules.md
-bda44eb | 2026-12-19 16:07 | Update rules.md
 ```
 
 ## 6. REPO TREE
@@ -199,4 +199,4 @@ rules.md
 ```
 
 ## 7. OTHER PROJECTS (last progress line)
-- bench-lab: - 2026-12-19 12:49 UTC optimize round 2/2 (groq): 550s -> 638.1s reverted (not PASS or not >5% faster)
+- bench-lab: - 2026-12-19 20:44 UTC attempt 5/5 (council-solo:groq): FAIL
