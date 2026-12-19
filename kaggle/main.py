@@ -7,4 +7,7 @@ print(f"Python version: {sys.version}")
 if 1 + 1 == 3:
     print("RESULT: PASS")
 else:
+    # Explain why the condition is not met
+    print("1 + 1 does not equal 3")
+    # Final required line
     print("RESULT: FAIL")
