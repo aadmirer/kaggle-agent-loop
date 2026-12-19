@@ -132,7 +132,7 @@ OUTPUT OF THE LAST RUN (empty on first try):
 Rules:
 - Reply with only the full contents of main.py in one python code block. No explanation.
 - Genuinely test the goal. Print "RESULT: PASS" only if the success criteria are truly met, otherwise print "RESULT: FAIL" and why.
-- Never print secrets. CPU only unless the goal says otherwise.
+- Lines in PROGRESS NOTES starting with USER GUIDANCE come from the user and override your assumptions. Never print secrets. CPU only unless the goal says otherwise.
 """
     code = extract_code(ask(prompt))
     if n == 1 and os.path.exists("force_fail.txt"):
