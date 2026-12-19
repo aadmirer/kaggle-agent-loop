@@ -15,17 +15,28 @@ jobs:
       - name: Save guidance
         env:
           BODY: ${{ github.event.comment.body }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
+          PROJ=$(printf '%s\n' "$ISSUE_BODY" | tr -d '\r' | grep -m1 '^PROJECT:' | sed -E 's/^PROJECT: *//; s/ +$//' || true)
+          if [ -n "$PROJ" ] && printf '%s' "$PROJ" | grep -Eq '^[A-Za-z0-9._-]+$' && [ -d "projects/$PROJ" ]; then
+            PD="projects/$PROJ"
+          else
+            PROJ=""
+            PD="."
+          fi
+          echo "PROJ=$PROJ" >> "$GITHUB_ENV"
           CLEAN=$(printf '%s' "$BODY" | tr '\r\n' '  ')
           if printf '%s' "$CLEAN" | grep -qi '^ *rule:'; then
             TEXT=$(printf '%s' "$CLEAN" | sed -E 's/^ *[Rr][Uu][Ll][Ee]: *//')
-            printf -- '- %s\n' "$TEXT" >> rules.md
+            F="$PD/rules.md"
+            printf -- '- %s\n' "$TEXT" >> "$F"
           else
-            printf '\n- USER GUIDANCE (%s UTC): %s\n' "$(date -u +'%Y-%m-%d %H:%M')" "$CLEAN" >> progress.md
+            F="$PD/progress.md"
+            printf '\n- USER GUIDANCE (%s UTC): %s\n' "$(date -u +'%Y-%m-%d %H:%M')" "$CLEAN" >> "$F"
           fi
           git config user.name "agent-bot"
           git config user.email "agent-bot@users.noreply.github.com"
-          git add progress.md rules.md
+          git add "$F"
           git commit -m "user guidance from issue comment"
           git pull --rebase
           git push
@@ -34,4 +45,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh issue close ${{ github.event.issue.number }} --comment "Guidance saved. Restarting agent."
-          gh workflow run agent.yml
+          if [ -n "$PROJ" ]; then gh workflow run agent.yml -f project="$PROJ"; else gh workflow run agent.yml; fi

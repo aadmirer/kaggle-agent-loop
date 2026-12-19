@@ -15,6 +15,29 @@ def sh(cmd):
 def read(p):
     return open(p, encoding="utf-8-sig", errors="ignore").read() if os.path.exists(p) else ""
 
+def project_name():
+    raw = (os.environ.get("PROJECT") or read("projects/ACTIVE")).strip().splitlines()
+    name = raw[0].strip() if raw else ""
+    if name and re.fullmatch(r"[A-Za-z0-9._-]+", name) and os.path.isdir("projects/" + name):
+        return name
+    return ""
+
+PROJECT = project_name()
+BASE = ("projects/" + PROJECT) if PROJECT else "."
+
+def P(*parts):
+    return "/".join(([BASE] if PROJECT else []) + list(parts))
+
+GOAL_FILE = P("goal.md") if PROJECT and os.path.exists(P("goal.md")) else "goals.md"
+PROGRESS = P("progress.md")
+KDIR = P("kaggle")
+
+def rules_txt():
+    extra = read(P("rules.md")) if PROJECT else ""
+    return read("rules.md") + ("\n" + extra if extra else "")
+
+print("Project:", PROJECT or "(root files)", "| goal:", GOAL_FILE, "| kaggle dir:", KDIR)
+
 def tg(msg):
     t, c = os.environ.get("TG_TOKEN"), os.environ.get("TG_CHAT_ID")
     if t and c:
@@ -226,7 +249,7 @@ def parse_log(raw):
 
 def context_files():
     out, total = "", 0
-    for f in sorted(glob.glob("context/**/*", recursive=True)):
+    for f in sorted(glob.glob("context/**/*", recursive=True) + (glob.glob(P("context") + "/**/*", recursive=True) if PROJECT else [])):
         if os.path.isfile(f) and f.endswith((".py", ".md", ".txt", ".json", ".csv")):
             body = read(f)[:15000]
             if total + len(body) > 40000:
@@ -236,7 +259,7 @@ def context_files():
     return out or "(none)"
 
 def run_kaggle(kid):
-    rc, out = sh("kaggle kernels push -p kaggle")
+    rc, out = sh(f"kaggle kernels push -p {KDIR}")
     if rc != 0:
         return False, "KAGGLE PUSH FAILED:\n" + out
     time.sleep(20)
@@ -266,7 +289,7 @@ GOAL AND PASS CONDITION:
 {goals_txt[:1500]}
 
 PERMANENT RULES:
-{read('rules.md')[:1000]}
+{rules_txt()[:1000]}
 
 SCRIPT:
 {code[:6000]}
@@ -297,7 +320,7 @@ LOG TAIL:
 def commit(msg):
     sh('git config user.name "agent-bot"')
     sh('git config user.email "agent-bot@users.noreply.github.com"')
-    sh("git add progress.md kaggle/main.py")
+    sh(f"git add {PROGRESS} {KDIR}/main.py")
     sh(f'git commit -m "{msg}"')
     sh("git pull --rebase")
     sh("git push")
@@ -375,7 +398,7 @@ GOAL AND PASS CONDITION:
 {goals_txt[:2500]}
 
 PERMANENT RULES:
-{read('rules.md')[:1000]}
+{rules_txt()[:1000]}
 
 SCRIPT:
 {code[:9000]}
@@ -400,7 +423,7 @@ GOAL AND PASS CONDITION:
 {goals_txt[:2500]}
 
 PERMANENT RULES:
-{read('rules.md')[:1000]}
+{rules_txt()[:1000]}
 
 SCRIPT:
 {code[:9000]}
@@ -436,8 +459,8 @@ Finish with exactly one last line: VERDICT: APPROVED or VERDICT: REJECTED."""
         return False, who.upper() + " REJECTED:\n" + txt2
     return True, txt + "\n[second reviewer " + who + ": " + ("approved" if v2 else "unclear") + "]"
 
-kid = json.loads(read("kaggle/kernel-metadata.json"))["id"]
-goals = read("goals.md")
+kid = json.loads(read(KDIR + "/kernel-metadata.json"))["id"]
+goals = read(GOAL_FILE)
 last_tail = ""
 
 for n in range(1, MAX_TRIES + 1):
@@ -446,7 +469,7 @@ for n in range(1, MAX_TRIES + 1):
     prompt = f"""You write ONE Python script that runs on a Kaggle notebook kernel.
 
 PERMANENT RULES (always follow, highest priority):
-{read('rules.md')}
+{rules_txt()}
 
 GOAL (success criteria are authoritative):
 {goals}
@@ -455,10 +478,10 @@ REFERENCE FILES:
 {context_files()}
 
 PROGRESS NOTES (lines starting with USER GUIDANCE come from the user and override your assumptions):
-{read('progress.md')[-3000:]}
+{read(PROGRESS)[-3000:]}
 
 CURRENT kaggle/main.py:
-{read('kaggle/main.py')}
+{read(KDIR + '/main.py')}
 
 OUTPUT, REVIEW AND DIAGNOSIS FROM THE LAST ATTEMPT (empty on first try):
 {last_tail}
@@ -470,7 +493,7 @@ Rules:
 """
     text, writer = ask(prompt)
     code = extract_code(text)
-    with open("kaggle/main.py", "w", encoding="utf-8", newline="\n") as fh:
+    with open(KDIR + "/main.py", "w", encoding="utf-8", newline="\n") as fh:
         fh.write(code)
 
     ok, log = True, ""
@@ -503,7 +526,7 @@ Rules:
     print(f"--- attempt {n}/{MAX_TRIES} writer={writer}: {verdict} ---\n{tail[-1500:]}")
     if note:
         print(note[:800])
-    with open("progress.md", "a", encoding="utf-8") as fh:
+    with open(PROGRESS, "a", encoding="utf-8") as fh:
         fh.write(f"\n- {time.strftime('%Y-%m-%d %H:%M')} UTC attempt {n}/{MAX_TRIES} ({writer}): {verdict}\n")
     commit(f"agent attempt {n}: {verdict}")
     if passed:
@@ -511,7 +534,7 @@ Rules:
         raise SystemExit(0)
     last_tail = tail[-3000:] + "\n" + note
 
-msg = f"Stuck after {MAX_TRIES} tries. Last output:\n\n{last_tail[-1500:]}"
-issue("Agent stuck: needs your input", msg + "\n\nComment here with guidance (start with RULE: to make it permanent), and the agent restarts.")
+msg = f"PROJECT: {PROJECT or '(root)'}\nStuck after {MAX_TRIES} tries. Last output:\n\n{last_tail[-1500:]}"
+issue("Agent stuck: " + (PROJECT or "root") + " needs your input", msg + "\n\nComment here with guidance (start with RULE: to make it permanent), and the agent restarts.")
 tg(msg)
 raise SystemExit(1)
