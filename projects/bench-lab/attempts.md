@@ -711,3 +711,145 @@ and call it in `evaluate_one` as:
 ```python
 outer = outer_cv(task, y)
 
+
+## Attempt 5 - FAIL - 2026-12-20 13:15 UTC - writer council-solo:groq
+pre-review verdict: False
+VERDICT: REJECTED
+
+1. **Estimator reuse across outer folds (lines 146‑160)** – the same estimator object is fitted repeatedly without re‑initialisation, leaking information between train and test splits and violating rule 7.  
+2. **Baseline computed on full data (lines 171‑181)** instead of using the outer CV folds, so the “models beat baseline” check is not meaningful.  
+3. **Missing verification of rule 7** – the CHECKS block never confirms that no test‑fold information is used for tuning, scaling or stacking.  
+4. **Ranks image size not enforced** – although check 5 prints the PNG size, the pass condition “ranks.png > 5 KB” is never validated, allowing a tiny file to pass.  
+5. **summary.md content not validated** – the script writes the file but never checks that it names the best model for every dataset, contrary to the specification.  
+6. **SMOKE mode outer CV uses identical train/test indices (lines 128‑130)**, causing data leakage even in smoke runs, breaching rule 7.
+
+run log tail:
+[OUT] CHECKS
+[OUT] 1. 1. leaderboard rows=28 (expected 28)
+[OUT] 2. 2. california RMSE=0.480
+[OUT] 3.    breast_cancer acc=0.979
+[OUT] 4.    digits acc=0.985
+[OUT] 5.    wine acc=0.989
+[OUT] 6. 3. report keys=['datasets', 'mean_ranks', 'friedman_statistic', 'friedman_pvalue', 'best_per_dataset', 'total_seconds', 'reproducible', 'models_below_baseline']
+[OUT] 7. 4. reproducible=True
+[OUT] 8. 5. ranks.png size=13284 bytes
+[OUT] 9. 6. TOTAL_SECONDS=1537.10
+[OUT] 10. 7. models_below_baseline empty=False
+[OUT] RESULT: FAIL
+
+note:
+PRE-RUN REVIEW FINDINGS (script was run anyway):
+VERDICT: REJECTED
+
+1. **Estimator reuse across outer folds (lines 146‑160)** – the same estimator object is fitted repeatedly without re‑initialisation, leaking information between train and test splits and violating rule 7.  
+2. **Baseline computed on full data (lines 171‑181)** instead of using the outer CV folds, so the “models beat baseline” check is not meaningful.  
+3. **Missing verification of rule 7** – the CHECKS block never confirms that no test‑fold information is used for tuning, scaling or stacking.  
+4. **Ranks image size not enforced** – although check 5 prints the PNG size, the pass condition “ranks.png > 5 KB” is never validated, allowing a tiny file to pass.  
+5. **summary.md content not validated** – the script writes the file but never checks that it names the best model for every dataset, contrary to the specification.  
+6. **SMOKE mode outer CV uses identical train/test indices (lines 128‑130)**, causing data leakage even in smoke runs, breaching rule 7.
+
+
+console:
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+council: gemini gave no usable candidate - no answer (see HTTP lines above)
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying nvidia/nemotron-3.5-super-vl:free
+nvidia/nemotron-3.5-super-vl:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+council: openrouter gave no usable candidate - no answer (see HTTP lines above)
+council: candidate from groq (13251 chars)
+@cf/zai-org/glm-4.7-flash HTTP 429 {"errors":[{"message":"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage. (08b6db2b-
+council: cloudflare gave no usable candidate - no answer (see HTTP lines above)
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying nvidia/nemotron-3.5-super-vl:free
+nvidia/nemotron-3.5-super-vl:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+pre-repair round 1: fixing before any Kaggle run
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying nvidia/nemotron-3.5-super-vl:free
+nvidia/nemotron-3.5-super-vl:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+groq HTTP 413 {"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_01ma6d5ds3e64tqm3erabgyhra` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10793
+pre-repair: no model answered
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying nvidia/nemotron-3.5-super-vl:free
+nvidia/nemotron-3.5-super-vl:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+@cf/zai-org/glm-4.7-flash HTTP 429 {"errors":[{"message":"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage. (ad74dd77-
+--- attempt 5/5 writer=council-solo:groq: FAIL ---
+[OUT] CHECKS
+[OUT] 1. 1. leaderboard rows=28 (expected 28)
+[OUT] 2. 2. california RMSE=0.480
+[OUT] 3.    breast_cancer acc=0.979
+[OUT] 4.    digits acc=0.985
+[OUT] 5.    wine acc=0.989
+[OUT] 6. 3. report keys=['datasets', 'mean_ranks', 'friedman_statistic', 'friedman_pvalue', 'best_per_dataset', 'total_seconds', 'reproducible', 'models_below_baseline']
+[OUT] 7. 4. reproducible=True
+[OUT] 8. 5. ranks.png size=13284 bytes
+[OUT] 9. 6. TOTAL_SECONDS=1537.10
+[OUT] 10. 7. models_below_baseline empty=False
+[OUT] RESULT: FAIL
+PRE-RUN REVIEW FINDINGS (script was run anyway):
+VERDICT: REJECTED
+
+1. **Estimator reuse across outer folds (lines 146‑160)** – the same estimator object is fitted repeatedly without re‑initialisation, leaking information between train and test splits and violating rule 7.  
+2. **Baseline computed on full data (lines 171‑181)** instead of using the outer CV folds, so the “models beat baseline” check is not meaningful.  
+3. **Missing verification of rule 7** – the CHECKS block never confirms that no test‑fold information is used for tuning, scaling or stacking.  
+4. **Ranks image size not enforced** – although check 5 prints the PNG size, the pass condition “ranks.png > 5 KB” is never validated, allowing a tiny file to pass.  
+5. **summary.md content not validated** – the script writes the 
+
