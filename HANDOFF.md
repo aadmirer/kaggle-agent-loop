@@ -1,5 +1,5 @@
 # HANDOFF - kaggle-agent-loop
-Generated: 2026-12-20 01:41 UTC / 2026-12-20 07:11 IST | commit 5afe992
+Generated: 2026-12-20 07:07 UTC / 2026-12-20 12:37 IST | commit 29e4a46
 
 ## 0. INSTRUCTIONS TO THE NEW CLAUDE
 ```
@@ -141,6 +141,7 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 ## 5. LAST 15 COMMITS
 ```
+29e4a46 | 2026-12-20 01:41 | chore: refresh HANDOFF.md [skip ci]
 5afe992 | 2026-12-19 22:46 | chore: refresh HANDOFF.md [skip ci]
 c80b3f6 | 2026-12-19 20:44 | agent attempt 5: FAIL
 f786dda | 2026-12-19 20:37 | agent attempt 4: FAIL
@@ -155,7 +156,6 @@ f138860 | 2026-12-19 19:50 | chore: refresh HANDOFF.md [skip ci]
 7506c73 | 2026-12-19 12:36 | optimize round 1: reverted
 0e514b5 | 2026-12-19 12:34 | agent attempt 3: PASS
 4b9ffa7 | 2026-12-19 12:09 | agent attempt 2: FAIL
-ab6bd39 | 2026-12-19 12:03 | agent attempt 1: FAIL
 ```
 
 ## 6. REPO TREE
