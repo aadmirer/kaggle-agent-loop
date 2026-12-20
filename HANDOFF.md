@@ -1,5 +1,5 @@
 # HANDOFF - kaggle-agent-loop
-Generated: 2026-12-20 13:49 UTC / 2026-12-20 19:19 IST | commit 4d2ce0b
+Generated: 2026-12-20 17:53 UTC / 2026-12-20 23:23 IST | commit 7910631
 
 ## 0. INSTRUCTIONS TO THE NEW CLAUDE
 ```
@@ -141,6 +141,11 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 ## 5. LAST 15 COMMITS
 ```
+7910631 | 2026-12-20 14:53 | agent attempt 4: FAIL
+36e6b04 | 2026-12-20 14:45 | agent attempt 3: FAIL
+699e614 | 2026-12-20 14:39 | agent attempt 2: FAIL
+8a6f363 | 2026-12-20 14:35 | agent attempt 1: FAIL
+55f9872 | 2026-12-20 13:49 | chore: refresh HANDOFF.md [skip ci]
 4d2ce0b | 2026-12-20 19:18 | v6: provider health tracking, patch mode, per-project concurrency, bench-lab limit 1500 s
 f717153 | 2026-12-20 13:19 | chore: refresh HANDOFF.md [skip ci]
 eff4694 | 2026-12-20 13:15 | agent attempt 5: FAIL
@@ -151,11 +156,6 @@ ad3664b | 2026-12-20 11:38 | agent attempt 3: FAIL
 79c749f | 2026-12-20 09:54 | chore: refresh HANDOFF.md [skip ci]
 51aaa42 | 2026-12-20 15:23 | Local smoke gate, attempts.md fix, Gemini retry delay; bench-lab uses smoke
 f18c597 | 2026-12-20 09:26 | agent attempt 5: FAIL
-503e42a | 2026-12-20 09:10 | agent attempt 4: FAIL
-9dfd826 | 2026-12-20 08:23 | agent attempt 3: FAIL
-518a621 | 2026-12-20 08:04 | agent attempt 2: FAIL
-60a192a | 2026-12-20 07:49 | agent attempt 1: FAIL
-2389e3b | 2026-12-20 07:32 | chore: refresh HANDOFF.md [skip ci]
 ```
 
 ## 6. REPO TREE
@@ -206,4 +206,4 @@ rules.md
 ```
 
 ## 7. OTHER PROJECTS (last progress line)
-- bench-lab: - 2026-12-20 13:15 UTC attempt 5/5 (council-solo:groq): FAIL
+- bench-lab: - 2026-12-20 14:53 UTC attempt 4/5 (groq): FAIL
