@@ -1,5 +1,8 @@
 {
   "council": true,
   "council_size": 3,
-  "optimize_rounds": 2
+  "optimize_rounds": 2,
+  "smoke": true,
+  "smoke_timeout": 300,
+  "requirements": ["numpy", "pandas", "scikit-learn", "scipy", "matplotlib"]
 }
