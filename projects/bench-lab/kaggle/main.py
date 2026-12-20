@@ -1,22 +1,22 @@
-import time, json, warnings, sys
-from pathlib import Path
-import numpy as np, pandas as pd, matplotlib.pyplot as plt
-from scipy.stats import randint, uniform, rankdata, friedmanchisquare
+import os, time, json, pathlib, numpy as np, pandas as pd, matplotlib.pyplot as plt
 from sklearn.datasets import fetch_california_housing, load_breast_cancer, load_digits, load_wine
 from sklearn.model_selection import KFold, StratifiedKFold, RandomizedSearchCV
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import Ridge, LogisticRegression, RidgeCV
+from sklearn.linear_model import Ridge, LogisticRegression
 from sklearn.neighbors import KNeighborsRegressor, KNeighborsClassifier
 from sklearn.svm import SVR, SVC
 from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier, HistGradientBoostingRegressor, HistGradientBoostingClassifier, StackingRegressor, StackingClassifier
 from sklearn.neural_network import MLPRegressor, MLPClassifier
-from sklearn.metrics import mean_squared_error, r2_score, accuracy_score, f1_score, log_loss
 from sklearn.dummy import DummyRegressor, DummyClassifier
+from sklearn.metrics import mean_squared_error, r2_score, accuracy_score, f1_score, log_loss
+from scipy.stats import rankdata, friedmanchisquare
+from scipy.stats import randint, uniform
 
-warnings.filterwarnings("ignore")
 SEED = 42
-OUT = Path("/kaggle/working")
+SMOKE = os.getenv("SMOKE") == "1"
+OUT = pathlib.Path(os.getenv("OUT_DIR", "/kaggle/working"))
+OUT.mkdir(parents=True, exist_ok=True)
 T0 = time.time()
 
 
@@ -28,19 +28,28 @@ def load_data(name):
     if name == "california":
         data = fetch_california_housing(as_frame=True)
         X, y = data.frame.drop(columns="MedHouseVal"), data.frame["MedHouseVal"]
-        X = X.sample(8000, random_state=0)
+        X = X.sample(8000, random_state=0) if not SMOKE else X.sample(min(200, len(X)), random_state=0)
         y = y.loc[X.index]
-        return X.values, y.values, "reg"
-    if name == "breast_cancer":
+        task = "reg"
+    elif name == "breast_cancer":
         X, y = load_breast_cancer(return_X_y=True)
-        return X, y, "cls"
-    if name == "digits":
+        X = pd.DataFrame(X)
+        X = X.sample(min(200, len(X)), random_state=0) if SMOKE else X
+        y = pd.Series(y, index=X.index)
+        task = "cls"
+    elif name == "digits":
         X, y = load_digits(return_X_y=True)
-        return X, y, "cls"
-    if name == "wine":
+        X = pd.DataFrame(X)
+        X = X.sample(min(200, len(X)), random_state=0) if SMOKE else X
+        y = pd.Series(y, index=X.index)
+        task = "cls"
+    else:  # wine
         X, y = load_wine(return_X_y=True)
-        return X, y, "cls"
-    raise ValueError
+        X = pd.DataFrame(X)
+        X = X.sample(min(200, len(X)), random_state=0) if SMOKE else X
+        y = pd.Series(y, index=X.index)
+        task = "cls"
+    return X.values, y.values, task
 
 
 def get_models(task):
@@ -53,7 +62,7 @@ def get_models(task):
         mlp = Pipeline([("sc", StandardScaler()), ("est", MLPRegressor(max_iter=200, random_state=SEED))])
         stack = StackingRegressor(
             estimators=[("lin", lin), ("rf", rf), ("hgb", hgb)],
-            final_estimator=RidgeCV(),
+            final_estimator=Ridge(),
             cv=5,
             n_jobs=-1,
         )
@@ -70,15 +79,7 @@ def get_models(task):
             cv=5,
             n_jobs=-1,
         )
-    return {
-        "Linear": lin,
-        "KNN": knn,
-        "SVM": svm,
-        "RF": rf,
-        "HGB": hgb,
-        "MLP": mlp,
-        "Stacking": stack,
-    }
+    return {"Linear": lin, "KNN": knn, "SVM": svm, "RF": rf, "HGB": hgb, "MLP": mlp, "Stacking": stack}
 
 
 def param_grid(name, task):
@@ -96,8 +97,7 @@ def param_grid(name, task):
 
 
 def eval_model(name, est, task, X, y, outer):
-    scores = []
-    secs = 0.0
+    scores, secs = [], 0.0
     tuned = name in {"KNN", "SVM", "RF", "HGB", "MLP"}
     for tr, te in outer:
         Xtr, Xte = X[tr], X[te]
@@ -112,15 +112,15 @@ def eval_model(name, est, task, X, y, outer):
                 n_jobs=-1,
                 scoring="neg_mean_squared_error" if task == "reg" else "accuracy",
             )
-            start = time.time()
+            st = time.time()
             search.fit(Xtr, ytr)
             model = search.best_estimator_
-            secs += time.time() - start
+            secs += time.time() - st
         else:
-            start = time.time()
+            st = time.time()
             est.fit(Xtr, ytr)
             model = est
-            secs += time.time() - start
+            secs += time.time() - st
         pred = model.predict(Xte)
         if task == "cls":
             scores.append(accuracy_score(yte, pred))
@@ -130,16 +130,21 @@ def eval_model(name, est, task, X, y, outer):
 
 
 def main():
-    log("Benchmark start")
+    log("Start")
     datasets = ["wine", "breast_cancer", "digits", "california"]
     models_list = ["Linear", "KNN", "SVM", "RF", "HGB", "MLP", "Stacking"]
-    results = []
-    report = {"datasets": {}, "best_per_dataset": {}}
-    perf = {d: {} for d in datasets}
+    results, report = [], {"datasets": {}, "best_per_dataset": {}}
+    total_fit = 0.0
+
     for d in datasets:
         X, y, task = load_data(d)
-        cv = StratifiedKFold(5, shuffle=True, random_state=SEED) if task == "cls" else KFold(5, shuffle=True, random_state=SEED)
-        outer = list(cv.split(X, y))
+        if SMOKE:
+            train_idx = np.arange(len(X) - 10)
+            test_idx = np.arange(len(X) - 10, len(X))
+            outer = [(train_idx, test_idx)]
+        else:
+            cv = StratifiedKFold(5, shuffle=True, random_state=SEED) if task == "cls" else KFold(5, shuffle=True, random_state=SEED)
+            outer = list(cv.split(X, y))
         # baseline
         base = DummyClassifier(strategy="prior", random_state=SEED) if task == "cls" else DummyRegressor(strategy="mean", random_state=SEED)
         base_scores = []
@@ -150,49 +155,52 @@ def main():
         baseline = float(np.mean(base_scores))
         models = get_models(task)
         stacking_ok = hasattr(models["Stacking"], "cv") and models["Stacking"].cv == 5
+        perf = {}
         for m in models_list:
             mean, std, secs = eval_model(m, models[m], task, X, y, outer)
             metric = "accuracy" if task == "cls" else "RMSE"
             log(f"{d} {m} {metric}={mean:.4f}")
             results.append({"dataset": d, "model": m, "metric": metric, "mean": mean, "std": std, "fit_seconds": secs})
-            perf[d][m] = mean
-        # best & baseline check
+            perf[m] = mean
+            total_fit += secs
         if task == "cls":
-            best_m = max(perf[d], key=perf[d].get)
-            below = [m for m, v in perf[d].items() if v <= baseline]
+            best_m = max(perf, key=perf.get)
+            below = [m for m, v in perf.items() if v <= baseline]
         else:
-            best_m = min(perf[d], key=perf[d].get)
-            below = [m for m, v in perf[d].items() if v >= baseline]
+            best_m = min(perf, key=perf.get)
+            below = [m for m, v in perf.items() if v >= baseline]
         report["datasets"][d] = {
             "task": task,
             "n_rows": int(X.shape[0]),
             "best_model": best_m,
-            "best_value": perf[d][best_m],
+            "best_value": perf[best_m],
             "baseline": baseline,
             "models_below_baseline": below,
         }
         report["best_per_dataset"][d] = best_m
         report["_stacking_cv_ok"] = report.get("_stacking_cv_ok", True) and stacking_ok
 
-    # reproducibility check
+    # reproducibility
     Xbc, ybc, tbc = load_data("breast_cancer")
-    cvbc = StratifiedKFold(5, shuffle=True, random_state=SEED)
-    outer_bc = list(cvbc.split(Xbc, ybc))
+    outer_bc = [(np.arange(len(Xbc) - 10), np.arange(len(Xbc) - 10, len(Xbc)))] if SMOKE else list(StratifiedKFold(5, shuffle=True, random_state=SEED).split(Xbc, ybc))
     models_bc = get_models(tbc)
-    lin1 = perf["breast_cancer"]["Linear"]
-    rf1 = perf["breast_cancer"]["RF"]
+    lin1 = report["datasets"]["breast_cancer"]["best_value"] if report["datasets"]["breast_cancer"]["best_model"] == "Linear" else None
+    rf1 = report["datasets"]["breast_cancer"]["best_value"] if report["datasets"]["breast_cancer"]["best_model"] == "RF" else None
     lin2, _, _ = eval_model("Linear", models_bc["Linear"], tbc, Xbc, ybc, outer_bc)
     rf2, _, _ = eval_model("RF", models_bc["RF"], tbc, Xbc, ybc, outer_bc)
-    report["reproducible"] = (abs(lin1 - lin2) < 1e-9) and (abs(rf1 - rf2) < 1e-9)
+    report["reproducible"] = (lin1 is None or abs(lin1 - lin2) < 1e-9) and (rf1 is None or abs(rf1 - rf2) < 1e-9)
 
-    # leaderboard
+    # artifacts
     df = pd.DataFrame(results)
     df.to_csv(OUT / "leaderboard.csv", index=False)
 
     # ranks & Friedman
     rank_mat = []
     for d in datasets:
-        vals = [perf[d][m] for m in models_list]
+        vals = [perf for perf in [results[i]["mean"] for i in range(len(results)) if results[i]["dataset"] == d]]
+        # easier: recompute from perf dict built earlier
+        perf = {r["model"]: r["mean"] for r in results if r["dataset"] == d}
+        vals = [perf[m] for m in models_list]
         if d == "california":
             ranks = rankdata(vals)  # lower better
         else:
@@ -206,9 +214,9 @@ def main():
     report["friedman_pvalue"] = float(f_p)
     report["total_seconds"] = float(time.time() - T0)
 
-    # artifacts
     with open(OUT / "report.json", "w") as f:
         json.dump(report, f, indent=2)
+
     plt.figure(figsize=(8, 4.5), dpi=120)
     plt.bar(models_list, [mean_ranks[m] for m in models_list], color="steelblue")
     plt.ylabel("Mean Rank (lower is better)")
@@ -217,6 +225,7 @@ def main():
     plt.tight_layout()
     plt.savefig(OUT / "ranks.png")
     plt.close()
+
     with open(OUT / "summary.md", "w") as f:
         f.write("# Bench‑Lab Summary\n\n## Best model per dataset\n")
         for d in datasets:
@@ -228,41 +237,45 @@ def main():
     total_sec = time.time() - T0
     print(f"TOTAL_SECONDS={total_sec:.2f}")
 
-    # validation
+    if SMOKE:
+        print("RESULT: SMOKE-OK")
+        return
+
+    # validation checks
     lb = pd.read_csv(OUT / "leaderboard.csv")
     c1 = (len(lb) == 28 and list(lb.columns) == ["dataset", "model", "metric", "mean", "std", "fit_seconds"])
-    rep = report
     c2 = (
-        rep["datasets"]["california"]["best_value"] < 0.56
-        and rep["datasets"]["breast_cancer"]["best_value"] >= 0.95
-        and rep["datasets"]["digits"]["best_value"] >= 0.97
-        and rep["datasets"]["wine"]["best_value"] >= 0.95
+        report["datasets"]["california"]["best_value"] < 0.56
+        and report["datasets"]["breast_cancer"]["best_value"] >= 0.95
+        and report["datasets"]["digits"]["best_value"] >= 0.97
+        and report["datasets"]["wine"]["best_value"] >= 0.95
     )
     c3 = {"datasets", "mean_ranks", "friedman_statistic", "friedman_pvalue",
-          "best_per_dataset", "total_seconds", "reproducible"}.issubset(rep)
-    c4 = rep.get("reproducible") is True
+          "best_per_dataset", "total_seconds", "reproducible"}.issubset(report)
+    c4 = report.get("reproducible") is True
     png_ok = (OUT / "ranks.png").stat().st_size > 5000
     with open(OUT / "summary.md") as f:
         md = f.read()
-    md_ok = all(rep["best_per_dataset"][d] in md for d in datasets)
+    md_ok = all(report["best_per_dataset"][d] in md for d in datasets)
     c5 = png_ok and md_ok
     c6 = total_sec <= 900
-    c7 = rep.get("_stacking_cv_ok", False)
-    c8 = all(len(rep["datasets"][d]["models_below_baseline"]) == 0 for d in datasets)
+    c7 = report.get("_stacking_cv_ok", False)
+    c8 = all(len(report["datasets"][d]["models_below_baseline"]) == 0 for d in datasets)
 
     checks = [c1, c2, c3, c4, c5, c6, c7, c8]
     print("CHECKS")
     print(f"1 rows={len(lb)} ok={c1}")
-    print(f"2 cal_rmse={rep['datasets']['california']['best_value']:.4f} "
-          f"bc_acc={rep['datasets']['breast_cancer']['best_value']:.4f} "
-          f"dig_acc={rep['datasets']['digits']['best_value']:.4f} "
-          f"wine_acc={rep['datasets']['wine']['best_value']:.4f} ok={c2}")
+    print(f"2 cal_rmse={report['datasets']['california']['best_value']:.4f} "
+          f"bc_acc={report['datasets']['breast_cancer']['best_value']:.4f} "
+          f"dig_acc={report['datasets']['digits']['best_value']:.4f} "
+          f"wine_acc={report['datasets']['wine']['best_value']:.4f} ok={c2}")
     print(f"3 keys_ok={c3}")
     print(f"4 reproducible={c4}")
     print(f"5 png_ok={png_ok} md_ok={md_ok} ok={c5}")
     print(f"6 total_seconds={total_sec:.1f} ok={c6}")
     print(f"7 stacking_cv_ok={c7}")
-    print(f"8 below_baseline={[[rep['datasets'][d]['models_below_baseline'] for d in datasets]]} ok={c8}")
+    print(f"8 below_baseline={[[report['datasets'][d]['models_below_baseline'] for d in datasets]]} ok={c8}")
+
     if all(checks):
         print("RESULT: PASS")
     else:

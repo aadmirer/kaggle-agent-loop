@@ -127,3 +127,114 @@ Fix: Change line 144 to
 `base = DummyClassifier(strategy="prior", random_state=SEED) if task == "cls" else DummyRegressor(strategy="mean")`  
 (remove `random_state=SEED` from the regressor only).
 
+
+## Attempt 1 - FAIL - 2026-12-20 10:19 UTC - writer council-solo:groq
+pre-review verdict: False
+VERDICT: REJECTED
+
+1. Check 4 (reproducibility) is not truly performed: lines 187-188 only capture lin1/rf1 when Linear/RF is breast_cancer's best model; otherwise they are None and the abs-diff comparison is skipped, so the script can print PASS without ever verifying Linear/RF reproducibility as required.
+2. Missing 850 s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
+3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
+
+none beyond these.
+
+run log tail:
+PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
+VERDICT: REJECTED
+
+1. Check 4 (reproducibility) is not truly performed: lines 187-188 only capture lin1/rf1 when Linear/RF is breast_cancer's best model; otherwise they are None and the abs-diff comparison is skipped, so the script can print PASS without ever verifying Linear/RF reproducibility as required.
+2. Missing 850 s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
+3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
+
+none beyond these.
+
+note:
+
+
+console:
+Council: True size 3 | optimizer rounds: 2
+Smoke gate: True | requirements: ['numpy', 'pandas', 'scikit-learn', 'scipy', 'matplotlib']
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 503 {
+  "error": {
+    "code": 503,
+    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+    "status": "UNAVAILABLE"
+  }
+}
+
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+council: gemini gave no usable candidate - no answer (see HTTP lines above)
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying nvidia/nemotron-3.5-super-vl:free
+council: openrouter gave no usable candidate - no answer (see HTTP lines above)
+council: candidate from groq (12610 chars)
+council: cloudflare gave no usable candidate - no answer (see HTTP lines above)
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 503 {
+  "error": {
+    "code": 503,
+    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+    "status": "UNAVAILABLE"
+  }
+}
+
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying nvidia/nemotron-3.5-super-vl:free
+pre-repair round 1: fixing before any Kaggle run
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying nvidia/nemotron-3.5-super-vl:free
+groq HTTP 413 {"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_01ma6d5ds3e64tqm3erabgyhra` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10157
+pre-repair: no model answered
+PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
+VERDICT: REJECTED
+
+1. Check 4 (reproducibility) is not truly performed: lines 187-188 only capture lin1/rf1 when Linear/RF is breast_cancer's best model; otherwise they are None and the abs-diff comparison is skipped, so the script can print PASS without ever verifying Linear/RF reproducibility as required.
+2. Missing 850 s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
+3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
+
+none beyond these.
+--- attempt 1/5 writer=council-solo:groq: FAIL ---
+PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
+VERDICT: REJECTED
+
+1. Check 4 (reproducibility) is not truly performed: lines 187-188 only capture lin1/rf1 when Linear/RF is breast_cancer's best model; otherwise they are None and the abs-diff comparison is skipped, so the script can print PASS without ever verifying Linear/RF reproducibility as required.
+2. Missing 850 s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
+3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
+
+none beyond these.
+
