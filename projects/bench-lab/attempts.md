@@ -238,3 +238,116 @@ VERDICT: REJECTED
 
 none beyond these.
 
+
+## Attempt 2 - FAIL - 2026-12-20 10:58 UTC - writer council:gemini+groq judge=groq
+pre-review verdict: False
+VERDICT: REJECTED
+
+1. **Missing key in report.json (Pass condition 8)**: Pass condition 8 requires that `models_below_baseline is an empty list` in `report.json`, but `models_below_baseline` is never computed or included in `report.json` (lines 243–251).
+2. **Stratification failed (Goal & Rule 7)**: Outer CV for classification requires stratified 5-fold CV (`StratifiedKFold`). Line 131 splits on dummy `np.zeros(n)` instead of true labels `y`, failing to stratify by class.
+3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
+4. **Saved files not re-read (Pass condition)**: The pass condition explicitly requires that each check is re-checked by reading saved files back from `/kaggle/working`; the script only inspects in-memory variables.
+
+run log tail:
+PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
+VERDICT: REJECTED
+
+1. **Missing key in report.json (Pass condition 8)**: Pass condition 8 requires that `models_below_baseline is an empty list` in `report.json`, but `models_below_baseline` is never computed or included in `report.json` (lines 243–251).
+2. **Stratification failed (Goal & Rule 7)**: Outer CV for classification requires stratified 5-fold CV (`StratifiedKFold`). Line 131 splits on dummy `np.zeros(n)` instead of true labels `y`, failing to stratify by class.
+3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
+4. **Saved files not re-read (Pass condition)**: The pass condition explicitly requires that each check is re-checked by reading saved files back from `/kaggle/working`; the script only inspects in-memory variables.
+
+note:
+
+
+console:
+council: candidate from gemini (13654 chars)
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying nvidia/nemotron-3.5-super-vl:free
+council: openrouter gave no usable candidate - no answer (see HTTP lines above)
+council: candidate from groq (12924 chars)
+council: cloudflare gave no usable candidate - no answer (see HTTP lines above)
+trying ~z-ai/glm-latest:free
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying nvidia/nemotron-3.5-super-vl:free
+council: None reviewed gemini: 0 defects
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying nvidia/nemotron-3.5-super-vl:free
+council: None reviewed groq: 0 defects
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+council: judge gemini gave no usable script
+trying ~z-ai/glm-latest:free
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying z-ai/glm-5.3:free
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
+trying nvidia/nemotron-3.5-super-vl:free
+council: judge openrouter gave no usable script
+council: judge cloudflare gave no usable script
+pre-repair round 1: fixing before any Kaggle run
+gemini (council/review) HTTP 503 {
+  "error": {
+    "code": 503,
+    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+    "status": "UNAVAILABLE"
+  }
+}
+
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+trying z-ai/glm-5.3:free
+trying nvidia/nemotron-3.5-super-vl:free
+groq HTTP 413 {"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_01ma6d5ds3e64tqm3erabgyhra` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10474
+pre-repair: no model answered
+PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
+VERDICT: REJECTED
+
+1. **Missing key in report.json (Pass condition 8)**: Pass condition 8 requires that `models_below_baseline is an empty list` in `report.json`, but `models_below_baseline` is never computed or included in `report.json` (lines 243–251).
+2. **Stratification failed (Goal & Rule 7)**: Outer CV for classification requires stratified 5-fold CV (`StratifiedKFold`). Line 131 splits on dummy `np.zeros(n)` instead of true labels `y`, failing to stratify by class.
+3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
+4. **Saved files not re-read (Pass condition)**: The 
+--- attempt 2/5 writer=council:gemini+groq judge=groq: FAIL ---
+PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
+VERDICT: REJECTED
+
+1. **Missing key in report.json (Pass condition 8)**: Pass condition 8 requires that `models_below_baseline is an empty list` in `report.json`, but `models_below_baseline` is never computed or included in `report.json` (lines 243–251).
+2. **Stratification failed (Goal & Rule 7)**: Outer CV for classification requires stratified 5-fold CV (`StratifiedKFold`). Line 131 splits on dummy `np.zeros(n)` instead of true labels `y`, failing to stratify by class.
+3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
+4. **Saved files not re-read (Pass condition)**: The pass condition explicitly requires that each check is re-checked by reading saved files back from `/kaggle/working`; the script only inspects in-memory variables.
+
