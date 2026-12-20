@@ -1,139 +1,4 @@
-
-## Attempt 5 - FAIL - 2026-12-20 09:26 UTC - writer council-solo:groq
-pre-review verdict: None
-pre-reviewer unavailable
-
-run log tail:
-ions (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[ERR] /usr/local/lib/python3.13/dist-packages/sklearn/neural_network/_multilayer_perceptron.py:691: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[ERR] /usr/local/lib/python3.13/dist-packages/sklearn/neural_network/_multilayer_perceptron.py:691: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[ERR] /usr/local/lib/python3.13/dist-packages/sklearn/neural_network/_multilayer_perceptron.py:691: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[ERR] /usr/local/lib/python3.13/dist-packages/sklearn/neural_network/_multilayer_perceptron.py:691: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[ERR] /usr/local/lib/python3.13/dist-packages/sklearn/neural_network/_multilayer_perceptron.py:691: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[ERR] /usr/local/lib/python3.13/dist-packages/sklearn/neural_network/_multilayer_perceptron.py:691: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[OUT] [75.4s] breast_cancer MLP accuracy=0.9754
-[OUT] [87.1s] breast_cancer Stacking accuracy=0.9772
-[OUT] [88.9s] digits Linear accuracy=0.9711
-[OUT] [89.7s] digits KNN accuracy=0.9738
-[OUT] [113.7s] digits SVM accuracy=0.9855
-[OUT] [130.7s] digits RF accuracy=0.9755
-[OUT] [239.6s] digits HGB accuracy=0.9761
-[OUT] [288.9s] digits MLP accuracy=0.9811
-[OUT] [418.1s] digits Stacking accuracy=0.9827
-[ERR] Traceback (most recent call last):
-[ERR]   File "/kaggle/src/script.py", line 274, in <module>
-[ERR]     main()
-[ERR]     ~~~~^^
-[ERR]   File "/kaggle/src/script.py", line 144, in main
-[ERR]     base = DummyClassifier(strategy="prior", random_state=SEED) if task == "cls" else DummyRegressor(strategy="mean", random_state=SEED)
-[ERR]                                                                                       ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-[ERR] TypeError: DummyRegressor.__init__() got an unexpected keyword argument 'random_state'
-
-note:
-DIAGNOSIS:
-Root cause: Line 144 passes `random_state=SEED` to `DummyRegressor(strategy="mean")`, but this sklearn version’s `DummyRegressor` accepts no `random_state`. It survived the 3 classification datasets (DummyClassifier allows it) and crashed on california (regression).
-
-Fix: Change line 144 to  
-`base = DummyClassifier(strategy="prior", random_state=SEED) if task == "cls" else DummyRegressor(strategy="mean")`  
-(remove `random_state=SEED` from the regressor only).
-
-console:
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-council: gemini gave no usable candidate - no answer (see HTTP lines above)
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-council: openrouter gave no usable candidate - no answer (see HTTP lines above)
-council: candidate from groq (11440 chars)
-council: cloudflare gave no usable candidate - unusable code, 4766 chars, ends: '     Xtr, Xte = X[tr], X[te]\n        ytr, yte = y[tr], y[te]'
-gemini (council/review) HTTP 503 {
-  "error": {
-    "code": 503,
-    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-    "status": "UNAVAILABLE"
-  }
-}
-
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 503 {
-  "error": {
-    "code": 503,
-    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-    "status": "UNAVAILABLE"
-  }
-}
-
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
---- attempt 5/5 writer=council-solo:groq: FAIL ---
-ion hasn't converged yet.
-[ERR]   warnings.warn(
-[ERR] /usr/local/lib/python3.13/dist-packages/sklearn/neural_network/_multilayer_perceptron.py:691: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[ERR] /usr/local/lib/python3.13/dist-packages/sklearn/neural_network/_multilayer_perceptron.py:691: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
-[ERR]   warnings.warn(
-[OUT] [75.4s] breast_cancer MLP accuracy=0.9754
-[OUT] [87.1s] breast_cancer Stacking accuracy=0.9772
-[OUT] [88.9s] digits Linear accuracy=0.9711
-[OUT] [89.7s] digits KNN accuracy=0.9738
-[OUT] [113.7s] digits SVM accuracy=0.9855
-[OUT] [130.7s] digits RF accuracy=0.9755
-[OUT] [239.6s] digits HGB accuracy=0.9761
-[OUT] [288.9s] digits MLP accuracy=0.9811
-[OUT] [418.1s] digits Stacking accuracy=0.9827
-[ERR] Traceback (most recent call last):
-[ERR]   File "/kaggle/src/script.py", line 274, in <module>
-[ERR]     main()
-[ERR]     ~~~~^^
-[ERR]   File "/kaggle/src/script.py", line 144, in main
-[ERR]     base = DummyClassifier(strategy="prior", random_state=SEED) if task == "cls" else DummyRegressor(strategy="mean", random_state=SEED)
-[ERR]                                                                                       ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-[ERR] TypeError: DummyRegressor.__init__() got an unexpected keyword argument 'random_state'
-DIAGNOSIS:
-Root cause: Line 144 passes `random_state=SEED` to `DummyRegressor(strategy="mean")`, but this sklearn version’s `DummyRegressor` accepts no `random_state`. It survived the 3 classification datasets (DummyClassifier allows it) and crashed on california (regression).
-
-Fix: Change line 144 to  
-`base = DummyClassifier(strategy="prior", random_state=SEED) if task == "cls" else DummyRegressor(strategy="mean")`  
-(remove `random_state=SEED` from the regressor only).
-
-
-## Attempt 1 - FAIL - 2026-12-20 10:19 UTC - writer council-solo:groq
-pre-review verdict: False
-VERDICT: REJECTED
-
-1. Check 4 (reproducibility) is not truly performed: lines 187-188 only capture lin1/rf1 when Linear/RF is breast_cancer's best model; otherwise they are None and the abs-diff comparison is skipped, so the script can print PASS without ever verifying Linear/RF reproducibility as required.
-2. Missing 850 s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
+ s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
 3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
 
 none beyond these.
@@ -852,4 +717,193 @@ VERDICT: REJECTED
 3. **Missing verification of rule 7** – the CHECKS block never confirms that no test‑fold information is used for tuning, scaling or stacking.  
 4. **Ranks image size not enforced** – although check 5 prints the PNG size, the pass condition “ranks.png > 5 KB” is never validated, allowing a tiny file to pass.  
 5. **summary.md content not validated** – the script writes the 
+
+
+## Attempt 1 - FAIL - 2026-12-20 14:35 UTC - writer council-solo:groq
+pre-review verdict: None
+pre-reviewer unavailable
+
+run log tail:
+[OUT] [1797775066] Eval wine-Linear
+[OUT] [1797775067] Eval wine-KNN
+[OUT] [1797775068] Eval wine-SVM
+[OUT] [1797775069] Eval wine-RF
+[OUT] [1797775090] Eval wine-HGB
+[OUT] [1797775111] Eval wine-MLP
+[OUT] [1797775122] Eval wine-Stacking
+[OUT] [1797775145] Eval breast_cancer-Linear
+[OUT] [1797775146] Eval breast_cancer-KNN
+[OUT] [1797775147] Eval breast_cancer-SVM
+[OUT] [1797775148] Eval breast_cancer-RF
+[OUT] [1797775176] Eval breast_cancer-HGB
+[OUT] [1797775204] Eval breast_cancer-MLP
+[OUT] [1797775233] Eval breast_cancer-Stacking
+[OUT] [1797775267] Eval digits-Linear
+[OUT] [1797775275] Eval digits-KNN
+[OUT] [1797775277] Eval digits-SVM
+[OUT] [1797775284] Eval digits-RF
+[OUT] [1797775324] Eval digits-HGB
+[OUT] [1797775712] Eval digits-MLP
+[OUT] [1797775788] Eval digits-Stacking
+[OUT] [1797775971] Eval california-Linear
+[OUT] [1797775971] Eval california-KNN
+[OUT] [1797775981] Eval california-SVM
+[OUT] [1797776121] Eval california-RF
+[OUT] [1797776510] Eval california-HGB
+[OUT] [1797776561] Eval california-MLP
+[OUT] [1797776824] Eval california-Stacking
+[OUT] CHECKS
+[OUT] 1. 1. leaderboard rows=28 (expected 28)
+[OUT] 2. 2. california RMSE=0.480
+[OUT] 3.    breast_cancer acc=0.981
+[OUT] 4.    digits acc=0.984
+[OUT] 5.    wine acc=0.989
+[OUT] 6. 3. report keys=['datasets', 'mean_ranks', 'friedman_statistic', 'friedman_pvalue', 'best_per_dataset', 'total_seconds', 'reproducible', 'models_below_baseline']
+[OUT] 7. 4. reproducible=True
+[OUT] 8. 5. ranks.png size=20944 bytes
+[OUT] 9. 6. TOTAL_SECONDS=2104.79
+[OUT] 10. 7. models_below_baseline empty=False
+[OUT] RESULT: FAIL
+
+note:
+DIAGNOSIS:
+**Root cause**  
+1️⃣ The outer‑inner CV loop runs *serially
+
+console:
+Council: True size 3 | optimizer rounds: 2
+Smoke gate: True | requirements: ['numpy', 'pandas', 'scikit-learn', 'scipy', 'matplotlib']
+health: gemini cooling down 60s after HTTP 429
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+health: gemini cooling down 120s after HTTP 429
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+health: gemini cooling down 240s after HTTP 429
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+council: gemini gave no usable candidate - no answer (see HTTP lines above)
+trying ~z-ai/glm-latest:free
+health: openrouter:~z-ai/glm-latest:free cooling down 60s after HTTP 429
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying z-ai/glm-5.3:free
+health: openrouter:z-ai/glm-5.3:free cooling down 60s after HTTP 429
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying nvidia/nemotron-3.5-super-vl:free
+health: openrouter:nvidia/nemotron-3.5-super-vl:free cooling down 60s after HTTP 429
+nvidia/nemotron-3.5-super-vl:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+council: openrouter gave no usable candidate - no answer (see HTTP lines above)
+council: candidate from groq (12677 chars)
+health: cloudflare cooling down 60s after HTTP 429
+@cf/zai-org/glm-4.7-flash HTTP 429 {"errors":[{"message":"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage. (ffc428c1-
+council: cloudflare gave no usable candidate - no answer (see HTTP lines above)
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 51s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 51s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 51s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+health: skipping cloudflare (cooling down 60s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+health: groq cooling down 60s after HTTP 429
+groq rate limited, waiting 30s
+health: skipping groq (cooling down 30s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+smoke: pip install ok
+smoke: FAILED in 3s
+pre-repair round 1: fixing before any Kaggle run
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 5s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 5s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 5s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+health: skipping cloudflare (cooling down 15s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+health: skipping groq (cooling down 15s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 5s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 5s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 5s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+health: skipping cloudflare (cooling down 14s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+health: skipping groq (cooling down 15s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+pre-repair: no model answered
+health: gemini cooling down 480s after HTTP 429
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+health: openrouter:~z-ai/glm-latest:free cooling down 120s after HTTP 429
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying z-ai/glm-5.3:free
+health: openrouter:z-ai/glm-5.3:free cooling down 120s after HTTP 429
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying nvidia/nemotron-3.5-super-vl:free
+health: openrouter:nvidia/nemotron-3.5-super-vl:free cooling down 120s after HTTP 429
+nvidia/nemotron-3.5-super-vl:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+health: cloudflare cooling down 120s after HTTP 429
+@cf/zai-org/glm-4.7-flash HTTP 429 {"errors":[{"message":"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage. (245ab82c-
+--- attempt 1/5 writer=council-solo:groq: FAIL ---
+ine-SVM
+[OUT] [1797775069] Eval wine-RF
+[OUT] [1797775090] Eval wine-HGB
+[OUT] [1797775111] Eval wine-MLP
+[OUT] [1797775122] Eval wine-Stacking
+[OUT] [1797775145] Eval breast_cancer-Linear
+[OUT] [1797775146] Eval breast_cancer-KNN
+[OUT] [1797775147] Eval breast_cancer-SVM
+[OUT] [1797775148] Eval breast_cancer-RF
+[OUT] [1797775176] Eval breast_cancer-HGB
+[OUT] [1797775204] Eval breast_cancer-MLP
+[OUT] [1797775233] Eval breast_cancer-Stacking
+[OUT] [1797775267] Eval digits-Linear
+[OUT] [1797775275] Eval digits-KNN
+[OUT] [1797775277] Eval digits-SVM
+[OUT] [1797775284] Eval digits-RF
+[OUT] [1797775324] Eval digits-HGB
+[OUT] [1797775712] Eval digits-MLP
+[OUT] [1797775788] Eval digits-Stacking
+[OUT] [1797775971] Eval california-Linear
+[OUT] [1797775971] Eval california-KNN
+[OUT] [1797775981] Eval california-SVM
+[OUT] [1797776121] Eval california-RF
+[OUT] [1797776510] Eval california-HGB
+[OUT] [1797776561] Eval california-MLP
+[OUT] [1797776824] Eval california-Stacking
+[OUT] CHECKS
+[OUT] 1. 1. leaderboard rows=28 (expected 28)
+[OUT] 2. 2. california RMSE=0.480
+[OUT] 3.    breast_cancer acc=0.981
+[OUT] 4.    digits acc=0.984
+[OUT] 5.    wine acc=0.989
+[OUT] 6. 3. report keys=['datasets', 'mean_ranks', 'friedman_statistic', 'friedman_pvalue', 'best_per_dataset', 'total_seconds', 'reproducible', 'models_below_baseline']
+[OUT] 7. 4. reproducible=True
+[OUT] 8. 5. ranks.png size=20944 bytes
+[OUT] 9. 6. TOTAL_SECONDS=2104.79
+[OUT] 10. 7. models_below_baseline empty=False
+[OUT] RESULT: FAIL
+DIAGNOSIS:
+**Root cause**  
+1️⃣ The outer‑inner CV loop runs *serially
 
