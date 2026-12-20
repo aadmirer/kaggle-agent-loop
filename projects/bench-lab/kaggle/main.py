@@ -1,4 +1,8 @@
-import os, json, time, numpy as np, pandas as pd
+import os, json, time, warnings, itertools
+import numpy as np, pandas as pd
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 from sklearn.datasets import fetch_california_housing, load_breast_cancer, load_digits, load_wine
 from sklearn.model_selection import KFold, StratifiedKFold, RandomizedSearchCV
 from sklearn.pipeline import Pipeline
@@ -10,15 +14,15 @@ from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier, Hist
 from sklearn.neural_network import MLPRegressor, MLPClassifier
 from sklearn.dummy import DummyRegressor, DummyClassifier
 from sklearn.metrics import mean_squared_error, r2_score, accuracy_score, f1_score, log_loss
-from scipy.stats import rankdata, friedmanchisquare
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
+from sklearn.base import clone
+from scipy.stats import friedmanchisquare, rankdata
 
+warnings.filterwarnings('ignore')
 SMOKE = os.getenv('SMOKE') == '1'
 OUT = os.getenv('OUT_DIR', '/kaggle/working')
 os.makedirs(OUT, exist_ok=True)
-np.random.seed(42)
+SEED = 42
+np.random.seed(SEED)
 
 def log(msg):
     print(f"[{time.time():.0f}] {msg}")
@@ -27,8 +31,12 @@ def load_data(name):
     if name == 'california':
         data = fetch_california_housing(as_frame=True)
         X, y = data.frame.drop(columns='MedHouseVal'), data.frame['MedHouseVal']
-        X = X.sample(8000, random_state=0) if not SMOKE else X.sample(300, random_state=0)
-        y = y.loc[X.index]
+        if SMOKE:
+            X = X.sample(200, random_state=SEED)
+            y = y.loc[X.index]
+        else:
+            X = X.sample(8000, random_state=0)
+            y = y.loc[X.index]
         return X, y, 'reg'
     if name == 'breast_cancer':
         X, y = load_breast_cancer(return_X_y=True)
@@ -41,126 +49,130 @@ def load_data(name):
     X = pd.DataFrame(X)
     y = pd.Series(y)
     if SMOKE:
-        X = X.sample(300, random_state=0)
-        y = y.loc[X.index]
+        idx = np.random.RandomState(SEED).choice(len(X), 200, replace=False)
+        X, y = X.iloc[idx], y.iloc[idx]
     return X, y, 'cls'
 
 def get_models(task):
+    models = {}
     if task == 'reg':
-        return {
-            'Linear': Pipeline([('sc', StandardScaler()), ('est', Ridge())]),
-            'KNN': Pipeline([('sc', StandardScaler()), ('est', KNeighborsRegressor())]),
-            'SVM': Pipeline([('sc', StandardScaler()), ('est', SVR())]),
-            'RF': RandomForestRegressor(),
-            'HGB': HistGradientBoostingRegressor(),
-            'MLP': Pipeline([('sc', StandardScaler()), ('est', MLPRegressor(max_iter=200, early_stopping=True))]),
-            'Stacking': StackingRegressor(estimators=[
-                ('lin', Pipeline([('sc', StandardScaler()), ('est', Ridge())])),
-                ('knn', Pipeline([('sc', StandardScaler()), ('est', KNeighborsRegressor())])),
-                ('rf', RandomForestRegressor())
-            ], final_estimator=Ridge())
-        }
+        models['Linear'] = Pipeline([('scaler', StandardScaler()),
+                                     ('est', Ridge(random_state=SEED))])
+        models['KNN'] = Pipeline([('scaler', StandardScaler()),
+                                  ('est', KNeighborsRegressor())])
+        models['SVM'] = Pipeline([('scaler', StandardScaler()),
+                                  ('est', SVR())])
+        models['RF'] = Pipeline([('est', RandomForestRegressor(random_state=SEED, n_jobs=1))])
+        models['HGB'] = Pipeline([('est', HistGradientBoostingRegressor(random_state=SEED))])
+        models['MLP'] = Pipeline([('scaler', StandardScaler()),
+                                  ('est', MLPRegressor(random_state=SEED, max_iter=200))])
+        base_estimators = [('lin', models['Linear']), ('knn', models['KNN']), ('rf', models['RF'])]
+        models['Stacking'] = StackingRegressor(estimators=base_estimators,
+                                               final_estimator=Ridge(),
+                                               cv=3, passthrough=False, n_jobs=1)
     else:
-        return {
-            'Linear': Pipeline([('sc', StandardScaler()), ('est', LogisticRegression(max_iter=1000, solver='lbfgs'))]),
-            'KNN': Pipeline([('sc', StandardScaler()), ('est', KNeighborsClassifier())]),
-            'SVM': Pipeline([('sc', StandardScaler()), ('est', SVC(probability=True))]),
-            'RF': RandomForestClassifier(),
-            'HGB': HistGradientBoostingClassifier(),
-            'MLP': Pipeline([('sc', StandardScaler()), ('est', MLPClassifier(max_iter=200, early_stopping=True))]),
-            'Stacking': StackingClassifier(estimators=[
-                ('lin', Pipeline([('sc', StandardScaler()), ('est', LogisticRegression(max_iter=1000, solver='lbfgs'))])),
-                ('knn', Pipeline([('sc', StandardScaler()), ('est', KNeighborsClassifier())])),
-                ('rf', RandomForestClassifier())
-            ], final_estimator=LogisticRegression(max_iter=1000, solver='lbfgs'))
-        }
+        models['Linear'] = Pipeline([('scaler', StandardScaler()),
+                                     ('est', LogisticRegression(max_iter=1000, random_state=SEED))])
+        models['KNN'] = Pipeline([('scaler', StandardScaler()),
+                                  ('est', KNeighborsClassifier())])
+        models['SVM'] = Pipeline([('scaler', StandardScaler()),
+                                  ('est', SVC(probability=True, random_state=SEED))])
+        models['RF'] = Pipeline([('est', RandomForestClassifier(random_state=SEED, n_jobs=1))])
+        models['HGB'] = Pipeline([('est', HistGradientBoostingClassifier(random_state=SEED))])
+        models['MLP'] = Pipeline([('scaler', StandardScaler()),
+                                  ('est', MLPClassifier(random_state=SEED, max_iter=200))])
+        base_estimators = [('lin', models['Linear']), ('knn', models['KNN']), ('rf', models['RF'])]
+        models['Stacking'] = StackingClassifier(estimators=base_estimators,
+                                                final_estimator=LogisticRegression(max_iter=1000, random_state=SEED),
+                                                cv=3, passthrough=False, n_jobs=1)
+    return models
 
 def param_grid(name, task):
     pref = 'est__'
     if task == 'reg':
         if name == 'KNN':
-            return {f'{pref}n_neighbors':[3,5,7], f'{pref}weights':['uniform','distance']}
+            return {pref+'n_neighbors':[3,5,7],
+                    pref+'weights':['uniform','distance']}
         if name == 'SVM':
-            return {f'{pref}C':[0.1,1,10], f'{pref}gamma':['scale','auto']}
+            return {pref+'C':[0.1,1,10],
+                    pref+'gamma':['scale','auto']}
         if name == 'RF':
-            return {f'{pref}n_estimators':[50,100], f'{pref}max_depth':[None,10,20]}
+            return {pref+'n_estimators':[50,100],
+                    pref+'max_depth':[None,10,20]}
         if name == 'HGB':
-            return {f'{pref}max_iter':[100,200], f'{pref}learning_rate':[0.05,0.1]}
+            return {pref+'max_iter':[100,200],
+                    pref+'learning_rate':[0.05,0.1]}
         if name == 'MLP':
-            return {f'{pref}hidden_layer_sizes':[(50,),(100,)], f'{pref}alpha':[1e-4,1e-3]}
+            return {pref+'hidden_layer_sizes':[(50,),(100,)],
+                    pref+'alpha':[1e-4,1e-3]}
     else:
         if name == 'KNN':
-            return {f'{pref}n_neighbors':[3,5,7], f'{pref}weights':['uniform','distance']}
+            return {pref+'n_neighbors':[3,5,7],
+                    pref+'weights':['uniform','distance']}
         if name == 'SVM':
-            return {f'{pref}C':[0.1,1,10], f'{pref}gamma':['scale','auto']}
+            return {pref+'C':[0.1,1,10],
+                    pref+'gamma':['scale','auto']}
         if name == 'RF':
-            return {f'{pref}n_estimators':[50,100], f'{pref}max_depth':[None,10,20]}
+            return {pref+'n_estimators':[50,100],
+                    pref+'max_depth':[None,10,20]}
         if name == 'HGB':
-            return {f'{pref}max_iter':[100,200], f'{pref}learning_rate':[0.05,0.1]}
+            return {pref+'max_iter':[100,200],
+                    pref+'learning_rate':[0.05,0.1]}
         if name == 'MLP':
-            return {f'{pref}hidden_layer_sizes':[(50,),(100,)], f'{pref}alpha':[1e-4,1e-3]}
+            return {pref+'hidden_layer_sizes':[(50,),(100,)],
+                    pref+'alpha':[1e-4,1e-3]}
     return {}
 
 def outer_cv(task, y):
-    n = 5 if not SMOKE else 1
     if task == 'cls':
-        cv = StratifiedKFold(n_splits=n, shuffle=True, random_state=42)
+        cv = StratifiedKFold(n_splits=5 if not SMOKE else 1, shuffle=False)
     else:
-        cv = KFold(n_splits=n, shuffle=True, random_state=42)
-    return list(cv.split(np.zeros(len(y)), y))
-
-def inner_cv(task):
-    n = 3 if not SMOKE else 2
-    if task == 'cls':
-        return StratifiedKFold(n_splits=n, shuffle=True, random_state=42)
-    else:
-        return KFold(n_splits=n, shuffle=True, random_state=42)
+        cv = KFold(n_splits=5 if not SMOKE else 1, shuffle=False)
+    return cv.split(y)
 
 def evaluate_one(X, y, task, name, est):
-    splits = outer_cv(task, y)
-    metric_vals, secs = [], []
-    tuned = name in {'KNN','SVM','RF','HGB','MLP'}
-    for tr, te in splits:
-        Xtr, Xte = X.iloc[tr], X.iloc[te]
-        ytr, yte = y.iloc[tr], y.iloc[te]
+    scores = []
+    secs = []
+    for tr_idx, te_idx in outer_cv(task, y):
+        Xtr, Xte = X.iloc[tr_idx], X.iloc[te_idx]
+        ytr, yte = y.iloc[tr_idx], y.iloc[te_idx]
         start = time.time()
-        if tuned:
-            search = RandomizedSearchCV(
-                est, param_grid(name, task), n_iter=6 if not SMOKE else 2,
-                cv=inner_cv(task), random_state=42, n_jobs=1
-            )
+        if name in {'KNN','SVM','RF','HGB','MLP'}:
+            search = RandomizedSearchCV(est, param_grid(name, task),
+                                        n_iter=6 if not SMOKE else 1,
+                                        cv=3, scoring='neg_mean_squared_error' if task=='reg' else 'accuracy',
+                                        random_state=SEED, n_jobs=1)
             search.fit(Xtr, ytr)
-            model = search.best_estimator_
+            best = clone(search.best_estimator_)
         else:
-            model = est
-            model.fit(Xtr, ytr)
+            best = clone(est)
+            best.fit(Xtr, ytr)
         secs.append(time.time() - start)
         if task == 'reg':
-            pred = model.predict(Xte)
-            metric = mean_squared_error(yte, pred, squared=False)  # RMSE
+            pred = best.predict(Xte)
+            scores.append(mean_squared_error(yte, pred, squared=False))  # RMSE
         else:
-            pred = model.predict(Xte)
-            metric = accuracy_score(yte, pred)
-        metric_vals.append(metric)
-    return np.mean(metric_vals), np.std(metric_vals), sum(secs)
+            pred = best.predict(Xte)
+            scores.append(accuracy_score(yte, pred))
+    return float(np.mean(scores)), float(np.std(scores)), float(np.sum(secs))
 
 def baseline_one(X, y, task):
-    splits = outer_cv(task, y)
-    vals = []
-    for tr, te in splits:
-        Xtr, Xte = X.iloc[tr], X.iloc[te]
-        ytr, yte = y.iloc[tr], y.iloc[te]
+    if task == 'reg':
+        dummy = DummyRegressor(strategy='mean')
+    else:
+        dummy = DummyClassifier(strategy='most_frequent')
+    scores = []
+    for tr_idx, te_idx in outer_cv(task, y):
+        Xtr, Xte = X.iloc[tr_idx], X.iloc[te_idx]
+        ytr, yte = y.iloc[tr_idx], y.iloc[te_idx]
+        dummy.fit(Xtr, ytr)
         if task == 'reg':
-            model = DummyRegressor(strategy='mean')
-            model.fit(Xtr, ytr)
-            pred = model.predict(Xte)
-            vals.append(mean_squared_error(yte, pred, squared=False))
+            pred = dummy.predict(Xte)
+            scores.append(mean_squared_error(yte, pred, squared=False))
         else:
-            model = DummyClassifier(strategy='prior')
-            model.fit(Xtr, ytr)
-            pred = model.predict(Xte)
-            vals.append(accuracy_score(yte, pred))
-    return np.mean(vals)
+            pred = dummy.predict(Xte)
+            scores.append(accuracy_score(yte, pred))
+    return float(np.mean(scores))
 
 def main():
     T0 = time.time()
@@ -169,36 +181,40 @@ def main():
     per_dataset = {}
     for ds in datasets:
         X, y, task = load_data(ds)
-        log(f"Loaded {ds} ({task})")
-        base = baseline_one(X, y, task)
-        per_dataset[ds] = {'baseline': base, 'task': task}
+        base_metric = baseline_one(X, y, task)
+        per_dataset[ds] = {'task': task, 'baseline': base_metric}
         models = get_models(task)
         for name, est in models.items():
-            log(f"Eval {ds}-{name}")
+            log(f"Eval {ds} {name}")
             mean, std, secs = evaluate_one(X, y, task, name, est)
             metric = 'RMSE' if task == 'reg' else 'Accuracy'
-            rows.append([ds, name, metric, mean, std, secs])
-    df = pd.DataFrame(rows, columns=['dataset','model','metric','mean','std','fit_seconds'])
-    df.to_csv(os.path.join(OUT,'leaderboard.csv'), index=False)
+            rows.append({'dataset': ds, 'model': name, 'metric': metric,
+                         'mean': mean, 'std': std, 'fit_seconds': secs})
+    df = pd.DataFrame(rows)
+    df.to_csv(os.path.join(OUT, 'leaderboard.csv'), index=False)
 
-    # ranks
-    ranks = {}
+    # mean ranks
+    rank_dict = {}
     for ds in datasets:
-        sub = df[df.dataset==ds]
-        if per_dataset[ds]['task']=='reg':
-            r = rankdata(sub['mean'], method='average')
+        sub = df[df.dataset == ds]
+        if per_dataset[ds]['task'] == 'reg':
+            ranks = rankdata(sub['mean'], method='average')
         else:
-            r = rankdata(-sub['mean'], method='average')
-        for m, rv in zip(sub['model'], r):
-            ranks.setdefault(m, []).append(rv)
-    mean_ranks = {m: float(np.mean(v)) for m, v in ranks.items()}
-    fried_stat, fried_p = friedmanchisquare(*[ranks[m] for m in sorted(ranks)])
+            ranks = rankdata(-sub['mean'], method='average')
+        rank_dict[ds] = ranks
+    mean_ranks = {model: np.mean([rank_dict[ds][i] for i, m in enumerate(df[df.dataset==ds].model.unique()) if m==model])
+                  for model in df.model.unique()}
+    # Friedman test
+    rank_arrays = [rank_dict[ds] for ds in datasets]
+    fried_stat, fried_p = friedmanchisquare(*rank_arrays)
+
+    # plot ranks
     plt.figure(figsize=(6,4))
     plt.bar(mean_ranks.keys(), mean_ranks.values())
     plt.ylabel('Mean Rank')
     plt.title('Model Mean Ranks')
     plt.tight_layout()
-    plt.savefig(os.path.join(OUT,'ranks.png'), dpi=150)
+    plt.savefig(os.path.join(OUT, 'ranks.png'), dpi=150)
 
     # summary
     best_per = {}
@@ -213,35 +229,33 @@ def main():
         for ds,b in best_per.items():
             f.write(f"- **{ds}**: {b}\n")
 
-    # reproducibility
+    # reproducibility check
     X_bc, y_bc, _ = load_data('breast_cancer')
     lin = get_models('cls')['Linear']
     rf = get_models('cls')['RF']
     def run_once(est):
         scores=[]
         for tr,te in outer_cv('cls', y_bc):
-            e = est if isinstance(est, Pipeline) else est
-            e = clone(e)
+            e = clone(est)
             e.fit(X_bc.iloc[tr], y_bc.iloc[tr])
             scores.append(accuracy_score(y_bc.iloc[te], e.predict(X_bc.iloc[te])))
         return float(np.mean(scores))
-    from sklearn.base import clone
     lin1, lin2 = run_once(lin), run_once(lin)
     rf1, rf2 = run_once(rf), run_once(rf)
     reproducible = (abs(lin1-lin2)<1e-9) and (abs(rf1-rf2)<1e-9)
 
     # models below baseline
-    below=[]
+    below = []
     for ds in datasets:
-        base=per_dataset[ds]['baseline']
-        sub=df[df.dataset==ds]
+        base = per_dataset[ds]['baseline']
+        sub = df[df.dataset==ds]
         if per_dataset[ds]['task']=='reg':
-            worse=sub[sub['mean']>base]['model'].tolist()
+            worse = sub[sub['mean']>base]['model'].tolist()
         else:
-            worse=sub[sub['mean']<base]['model'].tolist()
+            worse = sub[sub['mean']<base]['model'].tolist()
         below.extend(worse)
 
-    total_seconds = time.time()-T0
+    total_seconds = time.time() - T0
     report = {
         "datasets": {ds: {"baseline": per_dataset[ds]['baseline']} for ds in datasets},
         "mean_ranks": mean_ranks,
