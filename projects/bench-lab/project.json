@@ -4,5 +4,12 @@
   "optimize_rounds": 2,
   "smoke": true,
   "smoke_timeout": 300,
-  "requirements": ["numpy", "pandas", "scikit-learn", "scipy", "matplotlib"]
+  "requirements": [
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "scipy",
+    "matplotlib"
+  ],
+  "patch_mode": true
 }

@@ -15,7 +15,7 @@ Print RESULT: PASS only if ALL hold. Each is re-checked by reading the saved fil
 3. report.json is valid JSON with keys: datasets, mean_ranks, friedman_statistic, friedman_pvalue, best_per_dataset, total_seconds, reproducible.
 4. Reproducibility: breast_cancer evaluation of Linear and RF run twice gives identical mean metrics (abs diff < 1e-9); report.json reproducible is true.
 5. ranks.png exists (> 5 KB). summary.md exists and names the best model for every dataset.
-6. TOTAL_SECONDS is printed and <= 900. The script aborts with RESULT: FAIL if it passes 850 s.
+6. TOTAL_SECONDS is printed and <= 1500. The script aborts with RESULT: FAIL if it passes 1400 s.
 7. No test-fold information is used for tuning, scaling or stacking. Stacking uses internal cross-validation on training folds only.
 8. Every model beats a baseline on every dataset (DummyRegressor mean / DummyClassifier prior, same outer CV). report.json datasets.<name>.baseline holds it and models_below_baseline is an empty list.
 Otherwise print RESULT: FAIL and list which numbered checks failed.

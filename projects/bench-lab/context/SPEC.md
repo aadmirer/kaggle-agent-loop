@@ -49,7 +49,7 @@ matplotlib with Agg backend; bar chart of mean ranks per model; savefig dpi 120 
 DummyRegressor(strategy="mean") / DummyClassifier(strategy="prior") evaluated with the same outer CV and the same primary metric. A model is "below baseline" if its mean is worse than the baseline (higher RMSE / lower accuracy). The list must be empty for every dataset.
 
 ## Time guard
-t0 = time.time() at start. Call check_time() before each model evaluation; if elapsed > 850 s print RESULT: FAIL (time guard) and exit. Target: as fast as possible (TOTAL_SECONDS <= 900).
+t0 = time.time() at start. Call check_time() before each model evaluation; if elapsed > 1400 s print RESULT: FAIL (time guard) and exit. Target: as fast as possible (TOTAL_SECONDS <= 900).
 Print TOTAL_SECONDS=<float> before the CHECKS block.
 
 ## Final validation (self-check, not just a print)

@@ -1,5 +1,5 @@
 # HANDOFF - kaggle-agent-loop
-Generated: 2026-12-20 13:19 UTC / 2026-12-20 18:49 IST | commit eff4694
+Generated: 2026-12-20 13:48 UTC / 2026-12-20 19:18 IST | commit f717153
 
 ## 0. INSTRUCTIONS TO THE NEW CLAUDE
 ```
@@ -141,6 +141,7 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 ## 5. LAST 15 COMMITS
 ```
+f717153 | 2026-12-20 13:19 | chore: refresh HANDOFF.md [skip ci]
 eff4694 | 2026-12-20 13:15 | agent attempt 5: FAIL
 47f70b7 | 2026-12-20 12:22 | agent attempt 4: FAIL
 ad3664b | 2026-12-20 11:38 | agent attempt 3: FAIL
@@ -155,7 +156,6 @@ f18c597 | 2026-12-20 09:26 | agent attempt 5: FAIL
 60a192a | 2026-12-20 07:49 | agent attempt 1: FAIL
 2389e3b | 2026-12-20 07:32 | chore: refresh HANDOFF.md [skip ci]
 a1bcf0b | 2026-12-20 13:02 | Diagnostics (attempts.md), pre-repair loop, big-prompt routing
-14319ba | 2026-12-20 07:31 | user guidance from issue comment
 ```
 
 ## 6. REPO TREE
@@ -172,6 +172,7 @@ docs/
   HANDOFF_GUIDE.md
   HOW_IT_WORKS.md
   PROJECT.md
+  RELIABILITY.md
   REVIEW.md
   ROADMAP.md
   SMOKE.md
@@ -187,9 +188,11 @@ tools/
   handoff.ps1
   new_project.ps1
   update_handoff.py
+  v6_config.py
   wire_council.py
   wire_diagnostics.py
   wire_fullreview.py
+  wire_health_patch.py
   wire_projects.py
   wire_smoke.py
 .gitignore
