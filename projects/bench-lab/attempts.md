@@ -351,3 +351,166 @@ VERDICT: REJECTED
 3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
 4. **Saved files not re-read (Pass condition)**: The pass condition explicitly requires that each check is re-checked by reading saved files back from `/kaggle/working`; the script only inspects in-memory variables.
 
+
+## Attempt 3 - FAIL - 2026-12-20 11:38 UTC - writer council-solo:groq
+pre-review verdict: False
+VERDICT: REJECTED
+
+1. RF and HGB are created as bare estimators (lines 65-66, 74-75, no Pipeline/"est" step), but `param_grid` returns `"est__"`-prefixed parameters for them (lines 87-90, 98-101). `evaluate_one` passes these to `RandomizedSearchCV` (lines 129-136), which raises `ValueError: Invalid parameter est__...` for RF/HGB on every dataset, so the script crashes before writing outputs or printing RESULT.
+2. Outer CV for classification calls `StratifiedKFold.split(np.zeros(n), np.zeros(n))` (line 112), so folds are not stratified by class as required — a spec violation (by itself unlikely to change pass/fail, but a real defect).
+
+run log tail:
+ocal/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 1024, in fit
+[ERR]     self._run_search(evaluate_candidates)
+[ERR]     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 1951, in _run_search
+[ERR]     evaluate_candidates(
+[ERR]     ~~~~~~~~~~~~~~~~~~~^
+[ERR]         ParameterSampler(
+[ERR]         ^^^^^^^^^^^^^^^^^
+[ERR]             self.param_distributions, self.n_iter, random_state=self.random_state
+[ERR]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[ERR]         )
+[ERR]         ^
+[ERR]     )
+[ERR]     ^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 970, in evaluate_candidates
+[ERR]     out = parallel(
+[ERR]         delayed(_fit_and_score)(
+[ERR]     ...<13 lines>...
+[ERR]         )
+[ERR]     )
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/parallel.py", line 77, in __call__
+[ERR]     return super().__call__(iterable_with_config)
+[ERR]            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 2012, in __call__
+[ERR]     return output if self.return_generator else list(output)
+[ERR]                                                 ~~~~^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 1940, in _get_sequential_output
+[ERR]     res = func(*args, **kwargs)
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/parallel.py", line 139, in __call__
+[ERR]     return self.function(*args, **kwargs)
+[ERR]            ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_validation.py", line 854, in _fit_and_score
+[ERR]     estimator = estimator.set_params(**clone(parameters, safe=False))
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/base.py", line 283, in set_params
+[ERR]     raise ValueError(
+[ERR]     ...<2 lines>...
+[ERR]     )
+[ERR] ValueError: Invalid parameter 'est' for estimator RandomForestClassifier(n_jobs=1, random_state=42). Valid parameters are: ['bootstrap', 'ccp_alpha', 'class_weight', 'criterion', 'max_depth', 'max_features', 'max_leaf_nodes', 'max_samples', 'min_impurity_decrease', 'min_samples_leaf', 'min_samples_split', 'min_weight_fraction_leaf', 'monotonic_cst', 'n_estimators', 'n_jobs', 'oob_score', 'random_state', 'verbose', 'warm_start'].
+
+note:
+PRE-RUN REVIEW FINDINGS (script was run anyway):
+VERDICT: REJECTED
+
+1. RF and HGB are created as bare estimators (lines 65-66, 74-75, no Pipeline/"est" step), but `param_grid` returns `"est__"`-prefixed parameters for them (lines 87-90, 98-101). `evaluate_one` passes these to `RandomizedSearchCV` (lines 129-136), which raises `ValueError: Invalid parameter est__...` for RF/HGB on every dataset, so the script crashes before writing outputs or printing RESULT.
+2. Outer CV for classification calls `StratifiedKFold.split(np.zeros(n), np.zeros(n))` (line 112), so folds are not stratified by class as required — a spec violation (by itself unlikely to change pass/fail, but a real defect).
+DIAGNOSIS:
+**Root cause:** `param_grid` uses `est__`-prefixed parameters (`est__max_depth`, `est__learning_rate`), but RF and HGB are created as *bare* estimators (lines 65–66, 74–75), not Pipelines with an `est` step. So `RandomizedSearchCV.set_params` crashes on the first tuned tree model (RF on wine, the first dataset).
+
+**Exact fix:** wrap RF/HGB in a Pipeline so the `est__` prefix resolves, for both tasks:
+```python
+rf  = Pipeline([("est", RandomForestClassifier(random_state=SEED, n_jobs=1))])
+hgb = Pipeline([("est", HistGradientBoostingClassifier(random_state=SEED))])
+# same for RandomForestRegressor / HistGradientBoostingRegressor
+```
+No changes to `param_grid` needed; KNN/SVM/MLP already work since they're pipelined.
+
+console:
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 503 {
+  "error": {
+    "code": 503,
+    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+    "status": "UNAVAILABLE"
+  }
+}
+
+council: gemini gave no usable candidate - no answer (see HTTP lines above)
+trying ~z-ai/glm-latest:free
+trying z-ai/glm-5.3:free
+trying nvidia/nemotron-3.5-super-vl:free
+council: openrouter gave no usable candidate - no answer (see HTTP lines above)
+council: candidate from groq (12600 chars)
+council: cloudflare gave no usable candidate - no answer (see HTTP lines above)
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+trying z-ai/glm-5.3:free
+trying nvidia/nemotron-3.5-super-vl:free
+pre-repair round 1: fixing before any Kaggle run
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+trying z-ai/glm-5.3:free
+trying nvidia/nemotron-3.5-super-vl:free
+@cf/zai-org/glm-4.7-flash HTTP 429 {"errors":[{"message":"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage. (72b1dbeb-
+groq HTTP 413 {"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_01ma6d5ds3e64tqm3erabgyhra` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10134
+pre-repair: no model answered
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+gemini (council/review) HTTP 429 {
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
+trying ~z-ai/glm-latest:free
+--- attempt 3/5 writer=council-solo:groq: FAIL ---
+call__
+[ERR]     return super().__call__(iterable_with_config)
+[ERR]            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 2012, in __call__
+[ERR]     return output if self.return_generator else list(output)
+[ERR]                                                 ~~~~^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 1940, in _get_sequential_output
+[ERR]     res = func(*args, **kwargs)
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/parallel.py", line 139, in __call__
+[ERR]     return self.function(*args, **kwargs)
+[ERR]            ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_validation.py", line 854, in _fit_and_score
+[ERR]     estimator = estimator.set_params(**clone(parameters, safe=False))
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/base.py", line 283, in set_params
+[ERR]     raise ValueError(
+[ERR]     ...<2 lines>...
+[ERR]     )
+[ERR] ValueError: Invalid parameter 'est' for estimator RandomForestClassifier(n_jobs=1, random_state=42). Valid parameters are: ['bootstrap', 'ccp_alpha', 'class_weight', 'criterion', 'max_depth', 'max_features', 'max_leaf_nodes', 'max_samples', 'min_impurity_decrease', 'min_samples_leaf', 'min_samples_split', 'min_weight_fraction_leaf', 'monotonic_cst', 'n_estimators', 'n_jobs', 'oob_score', 'random_state', 'verbose', 'warm_start'].
+PRE-RUN REVIEW FINDINGS (script was run anyway):
+VERDICT: REJECTED
+
+1. RF and HGB are created as bare estimators (lines 65-66, 74-75, no Pipeline/"est" step), but `param_grid` returns `"est__"`-prefixed parameters for them (lines 87-90, 98-101). `evaluate_one` passes these to `RandomizedSearchCV` (lines 129-136), which raises `ValueError: Invalid parameter est__...` for RF/HGB on every dataset, so the script crashes before writing outputs or printing RESULT.
+2. Outer CV for classification calls `StratifiedKFold.split(np.zeros(n), np.zeros(n))` (line 112), so folds are not stratified by class as required — a spec violation (by itself unlikely to change pass/fail, but a real defect).
+DIAGNOSIS:
+**Root cause:** `param_grid` uses `est__`-prefixed parameters (`est__max_depth`, `est__learning_ra
+
