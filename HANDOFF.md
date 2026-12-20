@@ -1,5 +1,5 @@
 # HANDOFF - kaggle-agent-loop
-Generated: 2026-12-20 07:07 UTC / 2026-12-20 12:37 IST | commit 29e4a46
+Generated: 2026-12-20 07:32 UTC / 2026-12-20 13:02 IST | commit a1bcf0b
 
 ## 0. INSTRUCTIONS TO THE NEW CLAUDE
 ```
@@ -141,6 +141,9 @@ Known limits: repo is public (no keys, no private code). Agent reads only the la
 
 ## 5. LAST 15 COMMITS
 ```
+a1bcf0b | 2026-12-20 13:02 | Diagnostics (attempts.md), pre-repair loop, big-prompt routing
+14319ba | 2026-12-20 07:31 | user guidance from issue comment
+4ffb0f0 | 2026-12-20 07:07 | chore: refresh HANDOFF.md [skip ci]
 29e4a46 | 2026-12-20 01:41 | chore: refresh HANDOFF.md [skip ci]
 5afe992 | 2026-12-19 22:46 | chore: refresh HANDOFF.md [skip ci]
 c80b3f6 | 2026-12-19 20:44 | agent attempt 5: FAIL
@@ -153,9 +156,6 @@ f138860 | 2026-12-19 19:50 | chore: refresh HANDOFF.md [skip ci]
 64ffc6a | 2026-12-20 01:13 | Full-script review, syntax gate, council routing; tougher bench-lab
 16e26c3 | 2026-12-19 16:03 | chore: refresh HANDOFF.md [skip ci]
 74bbb40 | 2026-12-19 12:49 | optimize round 2: reverted
-7506c73 | 2026-12-19 12:36 | optimize round 1: reverted
-0e514b5 | 2026-12-19 12:34 | agent attempt 3: PASS
-4b9ffa7 | 2026-12-19 12:09 | agent attempt 2: FAIL
 ```
 
 ## 6. REPO TREE
@@ -168,6 +168,7 @@ docs/
   archive/
   ARCHITECTURE.md
   COUNCIL.md
+  DIAGNOSTICS.md
   HANDOFF_GUIDE.md
   HOW_IT_WORKS.md
   PROJECT.md
@@ -186,6 +187,7 @@ tools/
   new_project.ps1
   update_handoff.py
   wire_council.py
+  wire_diagnostics.py
   wire_fullreview.py
   wire_projects.py
 .gitignore
