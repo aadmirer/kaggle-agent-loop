@@ -221,13 +221,18 @@ def ask(prompt):
                 return r.json()["candidates"][0]["content"]["parts"][0]["text"], "gemini"
             except Exception:
                 last = "bad response shape"
-    print("Gemini failed (", last, ") -> falling back to Groq")
+    print("Gemini failed (", last, ") -> falling back")
+    if len(prompt) > FIT_GROQ:
+        t2, who = fallback_chain(prompt)
+        if t2:
+            return t2, who
     txt = groq_chat(fit(prompt, 14000), 8000)
     if txt:
         return txt, "groq"
-    t2, who = fallback_chain(prompt)
-    if t2:
-        return t2, who
+    if len(prompt) <= FIT_GROQ:
+        t2, who = fallback_chain(prompt)
+        if t2:
+            return t2, who
     raise RuntimeError("All writers failed (gemini, groq, nvidia, openrouter, cloudflare): " + str(last))
 
 def extract_code(t):
@@ -321,8 +326,9 @@ def commit(msg):
     sh('git config user.name "agent-bot"')
     sh('git config user.email "agent-bot@users.noreply.github.com"')
     sh(f"git add {PROGRESS} {KDIR}/main.py")
-    if os.path.exists(COUNCIL_LOG):
-        sh(f"git add {COUNCIL_LOG}")
+    for _f in (COUNCIL_LOG, ATTEMPTS_LOG):
+        if os.path.exists(_f):
+            sh(f"git add {_f}")
     sh(f'git commit -m "{msg}"')
     sh("git pull --rebase")
     sh("git push")
@@ -461,6 +467,78 @@ Finish with exactly one last line: VERDICT: APPROVED or VERDICT: REJECTED."""
         return False, who.upper() + " REJECTED:\n" + txt2
     return True, txt + "\n[second reviewer " + who + ": " + ("approved" if v2 else "unclear") + "]"
 
+import sys as _sys
+
+class _Tee:
+    def __init__(self, stream):
+        self._s = stream
+        self.parts = []
+    def write(self, text):
+        self.parts.append(text)
+        return self._s.write(text)
+    def flush(self):
+        return self._s.flush()
+    def __getattr__(self, name):
+        return getattr(self._s, name)
+
+TEE = _Tee(_sys.stdout)
+_sys.stdout = TEE
+ATTEMPTS_LOG = P("attempts.md")
+_SECRET_ENVS = ("GEMINI_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "OPENROUTER_API_KEY", "CF_API_TOKEN",
+                "CF_ACCOUNT_ID", "TG_TOKEN", "TG_CHAT_ID", "KAGGLE_API_TOKEN", "GH_TOKEN")
+
+def _scrub(text):
+    for k in _SECRET_ENVS:
+        v = os.environ.get(k)
+        if v and len(v) >= 6:
+            text = text.replace(v, "***")
+    return text
+
+def write_attempt_report(n, writer, verdict, pre_ok, pre_txt, log_text, note):
+    console = "".join(TEE.parts)
+    TEE.parts.clear()
+    if len(console) > 14000:
+        console = console[:7000] + "\n...[middle cut]...\n" + console[-7000:]
+    body = (f"\n## Attempt {n} - {verdict} - {time.strftime('%Y-%m-%d %H:%M')} UTC - writer {writer}\n"
+            f"pre-review verdict: {pre_ok}\n{(pre_txt or '')[:3000]}\n\n"
+            f"run log tail:\n{log_text[-2500:]}\n\nnote:\n{note[:2500]}\n\nconsole:\n{console}\n")
+    try:
+        with open(ATTEMPTS_LOG, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(_scrub((read(ATTEMPTS_LOG) + body)[-60000:]))
+    except OSError as e:
+        print("attempt report failed:", e)
+
+_PRE = {}
+
+def cached_prereview(goals_txt, code):
+    key = hash(code)
+    if key not in _PRE:
+        _PRE[key] = prereview(goals_txt, code)
+    return _PRE[key]
+
+def pre_repair(prompt, code, max_fix=2):
+    """Cheap inner loop: fix syntax / pre-review defects BEFORE a Kaggle attempt is spent. Whole script, large-context models first."""
+    for k in range(max_fix):
+        serr = syntax_error(code)
+        if serr:
+            why = "The script does not parse: " + serr + ". The model output was probably cut off. Output the COMPLETE script."
+        else:
+            ok_, txt = cached_prereview(goals, code)
+            if ok_ is not False:
+                return code
+            why = txt
+        print(f"pre-repair round {k + 1}: fixing before any Kaggle run")
+        p2 = (prompt + "\n\nYOUR PREVIOUS SCRIPT FAILED THE PRE-RUN REVIEW. Fix every real defect below and reply with the full corrected main.py in one python code block.\nFINDINGS:\n"
+              + why[:3000] + "\n\nPREVIOUS SCRIPT:\n" + code)
+        text2, who2 = long_chat(p2, 8000)
+        if not text2:
+            print("pre-repair: no model answered")
+            break
+        c2 = extract_code(text2)
+        if c2.strip():
+            code = c2
+    return code
+
 import ast as _ast
 
 LAST_WHO = None
@@ -535,14 +613,17 @@ def call_provider(name, prompt):
             try:
                 r = requests.post(f"{G}/models/{GMODEL}:generateContent", headers={"x-goog-api-key": GK},
                                   json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=180)
-            except requests.RequestException:
+            except requests.RequestException as e:
+                print("gemini (council/review) network error:", e)
                 time.sleep(15)
                 continue
             if r.status_code == 200:
                 try:
                     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
                 except Exception:
+                    print("gemini (council/review) bad response shape:", r.text[:300])
                     return None
+            print("gemini (council/review) HTTP", r.status_code, r.text[:200])
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(20)
                 continue
@@ -683,6 +764,7 @@ Rules:
 """
     text, writer = council_ask(prompt) or ask(prompt)
     code = extract_code(text)
+    code = pre_repair(prompt, code)
     with open(KDIR + "/main.py", "w", encoding="utf-8", newline="\n") as fh:
         fh.write(code)
 
@@ -692,7 +774,7 @@ Rules:
         pre_ok, pre_txt = None, ""
         print("SYNTAX GATE:", serr)
     else:
-        pre_ok, pre_txt = prereview(goals, code)
+        pre_ok, pre_txt = cached_prereview(goals, code)
     if pre_ok is False and PRE_REJECTS < 2:
         PRE_REJECTS += 1
         ok = False
@@ -720,12 +802,15 @@ Rules:
         d = "" if log.startswith(("PRE-REVIEW REJECTED", "SYNTAX GATE")) else diagnose(goals, code, tail)
         if d:
             note = "DIAGNOSIS:\n" + d
+    if pre_ok is False and not log.startswith("PRE-REVIEW REJECTED"):
+        note = "PRE-RUN REVIEW FINDINGS (script was run anyway):\n" + pre_txt[:1500] + "\n" + note
     verdict = "PASS" if passed else "FAIL"
     print(f"--- attempt {n}/{MAX_TRIES} writer={writer}: {verdict} ---\n{tail[-1500:]}")
     if note:
         print(note[:800])
     with open(PROGRESS, "a", encoding="utf-8") as fh:
         fh.write(f"\n- {time.strftime('%Y-%m-%d %H:%M')} UTC attempt {n}/{MAX_TRIES} ({writer}): {verdict}\n")
+    write_attempt_report(n, writer, verdict, pre_ok, pre_txt, log, note)
     commit(f"agent attempt {n}: {verdict}")
     if passed:
         tg(f"PASS on attempt {n}/{MAX_TRIES} {note}\n\n{tail[-1200:]}")

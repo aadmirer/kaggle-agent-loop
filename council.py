@@ -92,7 +92,9 @@ def run(prompt, spec, call, names, extract, size=3, log=print):
             cands[n] = c
             log(f"council: candidate from {n} ({len(c)} chars)")
         else:
-            log(f"council: {n} gave no usable candidate")
+            why = "no answer (see HTTP lines above)" if not t else f"unusable code, {len(c)} chars, ends: {c.strip()[-60:]!r}"
+            log(f"council: {n} gave no usable candidate - {why}")
+            tr.append(f"{n}: no usable candidate - {why}")
     if not cands:
         return None
     authors = list(cands)
