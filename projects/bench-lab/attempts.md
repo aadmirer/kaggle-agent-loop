@@ -1,245 +1,4 @@
- s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
-3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
-
-none beyond these.
-
-run log tail:
-PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
-VERDICT: REJECTED
-
-1. Check 4 (reproducibility) is not truly performed: lines 187-188 only capture lin1/rf1 when Linear/RF is breast_cancer's best model; otherwise they are None and the abs-diff comparison is skipped, so the script can print PASS without ever verifying Linear/RF reproducibility as required.
-2. Missing 850 s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
-3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
-
-none beyond these.
-
-note:
-
-
-console:
-Council: True size 3 | optimizer rounds: 2
-Smoke gate: True | requirements: ['numpy', 'pandas', 'scikit-learn', 'scipy', 'matplotlib']
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 503 {
-  "error": {
-    "code": 503,
-    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-    "status": "UNAVAILABLE"
-  }
-}
-
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-council: gemini gave no usable candidate - no answer (see HTTP lines above)
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-council: openrouter gave no usable candidate - no answer (see HTTP lines above)
-council: candidate from groq (12610 chars)
-council: cloudflare gave no usable candidate - no answer (see HTTP lines above)
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 503 {
-  "error": {
-    "code": 503,
-    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-    "status": "UNAVAILABLE"
-  }
-}
-
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-pre-repair round 1: fixing before any Kaggle run
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-groq HTTP 413 {"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_01ma6d5ds3e64tqm3erabgyhra` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10157
-pre-repair: no model answered
-PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
-VERDICT: REJECTED
-
-1. Check 4 (reproducibility) is not truly performed: lines 187-188 only capture lin1/rf1 when Linear/RF is breast_cancer's best model; otherwise they are None and the abs-diff comparison is skipped, so the script can print PASS without ever verifying Linear/RF reproducibility as required.
-2. Missing 850 s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
-3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
-
-none beyond these.
---- attempt 1/5 writer=council-solo:groq: FAIL ---
-PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
-VERDICT: REJECTED
-
-1. Check 4 (reproducibility) is not truly performed: lines 187-188 only capture lin1/rf1 when Linear/RF is breast_cancer's best model; otherwise they are None and the abs-diff comparison is skipped, so the script can print PASS without ever verifying Linear/RF reproducibility as required.
-2. Missing 850 s abort: the spec requires aborting with RESULT: FAIL when passing 850 s, but the code only checks total_sec <= 900 at the end (line 261) and never aborts at 850 s.
-3. SMOKE mode returns at line 242 before the final CHECKS block, violating the requirement that the CHECKS block still execute in SMOKE.
-
-none beyond these.
-
-
-## Attempt 2 - FAIL - 2026-12-20 10:58 UTC - writer council:gemini+groq judge=groq
-pre-review verdict: False
-VERDICT: REJECTED
-
-1. **Missing key in report.json (Pass condition 8)**: Pass condition 8 requires that `models_below_baseline is an empty list` in `report.json`, but `models_below_baseline` is never computed or included in `report.json` (lines 243–251).
-2. **Stratification failed (Goal & Rule 7)**: Outer CV for classification requires stratified 5-fold CV (`StratifiedKFold`). Line 131 splits on dummy `np.zeros(n)` instead of true labels `y`, failing to stratify by class.
-3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
-4. **Saved files not re-read (Pass condition)**: The pass condition explicitly requires that each check is re-checked by reading saved files back from `/kaggle/working`; the script only inspects in-memory variables.
-
-run log tail:
-PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
-VERDICT: REJECTED
-
-1. **Missing key in report.json (Pass condition 8)**: Pass condition 8 requires that `models_below_baseline is an empty list` in `report.json`, but `models_below_baseline` is never computed or included in `report.json` (lines 243–251).
-2. **Stratification failed (Goal & Rule 7)**: Outer CV for classification requires stratified 5-fold CV (`StratifiedKFold`). Line 131 splits on dummy `np.zeros(n)` instead of true labels `y`, failing to stratify by class.
-3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
-4. **Saved files not re-read (Pass condition)**: The pass condition explicitly requires that each check is re-checked by reading saved files back from `/kaggle/working`; the script only inspects in-memory variables.
-
-note:
-
-
-console:
-council: candidate from gemini (13654 chars)
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-council: openrouter gave no usable candidate - no answer (see HTTP lines above)
-council: candidate from groq (12924 chars)
-council: cloudflare gave no usable candidate - no answer (see HTTP lines above)
-trying ~z-ai/glm-latest:free
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-council: None reviewed gemini: 0 defects
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-council: None reviewed groq: 0 defects
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-council: judge gemini gave no usable script
-trying ~z-ai/glm-latest:free
-~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying z-ai/glm-5.3:free
-z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own l
-trying nvidia/nemotron-3.5-super-vl:free
-council: judge openrouter gave no usable script
-council: judge cloudflare gave no usable script
-pre-repair round 1: fixing before any Kaggle run
-gemini (council/review) HTTP 503 {
-  "error": {
-    "code": 503,
-    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-    "status": "UNAVAILABLE"
-  }
-}
-
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-gemini (council/review) HTTP 429 {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/do
-trying ~z-ai/glm-latest:free
-trying z-ai/glm-5.3:free
-trying nvidia/nemotron-3.5-super-vl:free
-groq HTTP 413 {"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_01ma6d5ds3e64tqm3erabgyhra` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10474
-pre-repair: no model answered
-PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
-VERDICT: REJECTED
-
-1. **Missing key in report.json (Pass condition 8)**: Pass condition 8 requires that `models_below_baseline is an empty list` in `report.json`, but `models_below_baseline` is never computed or included in `report.json` (lines 243–251).
-2. **Stratification failed (Goal & Rule 7)**: Outer CV for classification requires stratified 5-fold CV (`StratifiedKFold`). Line 131 splits on dummy `np.zeros(n)` instead of true labels `y`, failing to stratify by class.
-3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
-4. **Saved files not re-read (Pass condition)**: The 
---- attempt 2/5 writer=council:gemini+groq judge=groq: FAIL ---
-PRE-REVIEW REJECTED THE CODE BEFORE RUNNING (not executed):
-VERDICT: REJECTED
-
-1. **Missing key in report.json (Pass condition 8)**: Pass condition 8 requires that `models_below_baseline is an empty list` in `report.json`, but `models_below_baseline` is never computed or included in `report.json` (lines 243–251).
-2. **Stratification failed (Goal & Rule 7)**: Outer CV for classification requires stratified 5-fold CV (`StratifiedKFold`). Line 131 splits on dummy `np.zeros(n)` instead of true labels `y`, failing to stratify by class.
-3. **Baseline evaluated incorrectly (Pass condition 8)**: Baseline models must use the "same outer CV", but lines 172–179 fit and score Dummy estimators on the entire dataset `(X, y)` without cross-validation.
-4. **Saved files not re-read (Pass condition)**: The pass condition explicitly requires that each check is re-checked by reading saved files back from `/kaggle/working`; the script only inspects in-memory variables.
-
-
-## Attempt 3 - FAIL - 2026-12-20 11:38 UTC - writer council-solo:groq
-pre-review verdict: False
-VERDICT: REJECTED
-
-1. RF and HGB are created as bare estimators (lines 65-66, 74-75, no Pipeline/"est" step), but `param_grid` returns `"est__"`-prefixed parameters for them (lines 87-90, 98-101). `evaluate_one` passes these to `RandomizedSearchCV` (lines 129-136), which raises `ValueError: Invalid parameter est__...` for RF/HGB on every dataset, so the script crashes before writing outputs or printing RESULT.
-2. Outer CV for classification calls `StratifiedKFold.split(np.zeros(n), np.zeros(n))` (line 112), so folds are not stratified by class as required — a spec violation (by itself unlikely to change pass/fail, but a real defect).
-
-run log tail:
-ocal/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 1024, in fit
-[ERR]     self._run_search(evaluate_candidates)
-[ERR]     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
-[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 1951, in _run_search
-[ERR]     evaluate_candidates(
-[ERR]     ~~~~~~~~~~~~~~~~~~~^
-[ERR]         ParameterSampler(
-[ERR]         ^^^^^^^^^^^^^^^^^
-[ERR]             self.param_distributions, self.n_iter, random_state=self.random_state
-[ERR]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-[ERR]         )
-[ERR]         ^
-[ERR]     )
-[ERR]     ^
-[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 970, in evaluate_candidates
+ evaluate_candidates
 [ERR]     out = parallel(
 [ERR]         delayed(_fit_and_score)(
 [ERR]     ...<13 lines>...
@@ -906,4 +665,287 @@ ine-SVM
 DIAGNOSIS:
 **Root cause**  
 1️⃣ The outer‑inner CV loop runs *serially
+
+
+## Attempt 2 - FAIL - 2026-12-20 14:39 UTC - writer groq
+pre-review verdict: None
+pre-reviewer unavailable
+
+run log tail:
+es/sklearn/base.py", line 1389, in wrapper
+[ERR]     return fit_method(estimator, *args, **kwargs)
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 1024, in fit
+[ERR]     self._run_search(evaluate_candidates)
+[ERR]     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 1951, in _run_search
+[ERR]     evaluate_candidates(
+[ERR]     ~~~~~~~~~~~~~~~~~~~^
+[ERR]         ParameterSampler(
+[ERR]         ^^^^^^^^^^^^^^^^^
+[ERR]             self.param_distributions, self.n_iter, random_state=self.random_state
+[ERR]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[ERR]         )
+[ERR]         ^
+[ERR]     )
+[ERR]     ^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/model_selection/_search.py", line 970, in evaluate_candidates
+[ERR]     out = parallel(
+[ERR]         delayed(_fit_and_score)(
+[ERR]     ...<13 lines>...
+[ERR]         )
+[ERR]     )
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/parallel.py", line 77, in __call__
+[ERR]     return super().__call__(iterable_with_config)
+[ERR]            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 2098, in __call__
+[ERR]     return output if self.return_generator else list(output)
+[ERR]                                                 ~~~~^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 1704, in _get_outputs
+[ERR]     yield from self._retrieve()
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 1806, in _retrieve
+[ERR]     self._raise_error_fast()
+[ERR]     ~~~~~~~~~~~~~~~~~~~~~~^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 1885, in _raise_error_fast
+[ERR]     error_job.get_result(self.timeout)
+[ERR]     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 780, in get_result
+[ERR]     return self._return_or_raise()
+[ERR]            ~~~~~~~~~~~~~~~~~~~~~^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 795, in _return_or_raise
+[ERR]     raise self._result
+[ERR] ValueError: Invalid parameter 'weights' for estimator Pipeline(steps=[('sc', StandardScaler()), ('est', KNeighborsClassifier())]). Valid parameters are: ['memory', 'steps', 'transform_input', 'verbose'].
+
+note:
+DIAGNOSIS:
+**Root cause** – `RandomizedSearchCV` receives a `Pipeline` (e.g., `StandardScaler → KNeighborsClassifier`) but the hyper‑parameter grid uses the raw estimator names (`"n_neighbors"`, `"weights"`). Pipelines expose inner‑estimator params with the `est__` prefix, so the search tries to set `"weights"` on the whole pipeline and raises *ValueError: Invalid parameter 'weights'*.
+
+**Exact fix** – Update `param_grid` (and any other grids) to use the pipeline prefix:
+
+```python
+def param_grid(name, task):
+    prefix = "est__"          # pipeline step name
+    if task == "reg":
+        if name == "KNN":
+            return {f"{prefix}n_neighbors": [3,5,7],
+                    f"{prefix}weights": ["uniform","distance"]}
+        if name == "SVM":
+            return {f"{prefix}C": [0.1,1,10],
+                    f"{prefix}gamma": ["scale","auto"]}
+        if name == "RF":
+            return {f"{prefix}n_estimators": [50,100],
+                    f"{prefix}max_depth": [None,10,20]}
+        if name == "HGB":
+            return {f"{prefix}max_iter": [100,200],
+                    f"{prefix}learning_rate": [0.05,0.1]}
+        if name == "MLP":
+            return {f"{prefix}hidden_layer_sizes": [(50,),(100,)],
+                    f"{prefix}alpha": [1e-4,1e-3]}
+    else:  # classification – same keys
+        ...
+```
+
+(Or simply prepend `"est__"` to every key in the existing dictionaries.)
+
+After this change the hyper‑parameter search runs on the inner estimator, the script completes, and all checks can pass.
+
+console:
+Gemini failed ( cooling down ) -> falling back
+trying fallback writer: nvidia
+trying fallback writer: openrouter
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 117s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 117s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 117s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+trying fallback writer: cloudflare
+health: skipping cloudflare (cooling down 117s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+health: groq cooling down 60s after HTTP 429
+groq rate limited, waiting 30s
+health: skipping groq (cooling down 30s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+health: all writers failed, waiting 32s for a provider to recover
+Gemini failed ( cooling down ) -> falling back
+trying fallback writer: nvidia
+trying fallback writer: openrouter
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 54s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 54s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 54s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+trying fallback writer: cloudflare
+health: skipping cloudflare (cooling down 55s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+patch mode: SEARCH text not found -> falling back to a full rewrite
+council: gemini gave no usable candidate - no answer (see HTTP lines above)
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 50s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 51s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 51s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+council: openrouter gave no usable candidate - no answer (see HTTP lines above)
+health: groq cooling down 60s after HTTP 429
+groq rate limited, waiting 30s
+health: skipping groq (cooling down 30s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+council: groq gave no usable candidate - no answer (see HTTP lines above)
+health: skipping cloudflare (cooling down 20s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+council: cloudflare gave no usable candidate - no answer (see HTTP lines above)
+council produced nothing, using normal writer
+Gemini failed ( cooling down ) -> falling back
+trying fallback writer: nvidia
+trying fallback writer: openrouter
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 20s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 20s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 20s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+trying fallback writer: cloudflare
+health: skipping cloudflare (cooling down 20s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+health: skipping groq (cooling down 30s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+health: all writers failed, waiting 22s for a provider to recover
+Gemini failed ( cooling down ) -> falling back
+trying fallback writer: nvidia
+trying fallback writer: openrouter
+trying ~z-ai/glm-latest:free
+health: openrouter:~z-ai/glm-latest:free cooling down 240s after HTTP 429
+~z-ai/glm-latest:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying z-ai/glm-5.3:free
+health: openrouter:z-ai/glm-5.3:free cooling down 240s after HTTP 429
+z-ai/glm-5.3:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying nvidia/nemotron-3.5-super-vl:free
+health: openrouter:nvidia/nemotron-3.5-super-vl:free cooling down 240s after HTTP 429
+nvidia/nemotron-3.5-super-vl:free HTTP 429 {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_
+trying fallback writer: cloudflare
+health: cloudflare cooling down 240s after HTTP 429
+@cf/zai-org/glm-4.7-flash HTTP 429 {"errors":[{"message":"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage. (4eb94417-
+health: skipping groq (cooling down 7s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+health: all writers failed, waiting 9s for a provider to recover
+Gemini failed ( cooling down ) -> falling back
+trying fallback writer: nvidia
+trying fallback writer: openrouter
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 230s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 230s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 230s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+trying fallback writer: cloudflare
+health: skipping cloudflare (cooling down 231s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 223s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 223s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 223s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+health: skipping cloudflare (cooling down 223s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+health: groq cooling down 60s after HTTP 429
+groq rate limited, waiting 30s
+health: skipping groq (cooling down 30s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+smoke: FAILED in 1s
+pre-repair round 1: fixing before any Kaggle run
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 192s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 192s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 192s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+health: skipping cloudflare (cooling down 192s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+health: skipping groq (cooling down 28s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 192s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 192s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 192s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+health: skipping cloudflare (cooling down 192s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+health: skipping groq (cooling down 28s more)
+groq HTTP 503 {"error": "skipped: groq is cooling down"}
+pre-repair: no model answered
+trying ~z-ai/glm-latest:free
+health: skipping openrouter:~z-ai/glm-latest:free (cooling down 123s more)
+~z-ai/glm-latest:free HTTP 503 {"error": "skipped: openrouter:~z-ai/glm-latest:free is cooling down"}
+trying z-ai/glm-5.3:free
+health: skipping openrouter:z-ai/glm-5.3:free (cooling down 123s more)
+z-ai/glm-5.3:free HTTP 503 {"error": "skipped: openrouter:z-ai/glm-5.3:free is cooling down"}
+trying nvidia/nemotron-3.5-super-vl:free
+health: skipping openrouter:nvidia/nemotron-3.5-super-vl:free (cooling down 123s more)
+nvidia/nemotron-3.5-super-vl:free HTTP 503 {"error": "skipped: openrouter:nvidia/nemotron-3.5-super-vl:free is cooling down"}
+health: skipping cloudflare (cooling down 124s more)
+@cf/zai-org/glm-4.7-flash HTTP 503 {"error": "skipped: cloudflare is cooling down"}
+--- attempt 2/5 writer=groq: FAIL ---
+         )
+[ERR]     )
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/parallel.py", line 77, in __call__
+[ERR]     return super().__call__(iterable_with_config)
+[ERR]            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 2098, in __call__
+[ERR]     return output if self.return_generator else list(output)
+[ERR]                                                 ~~~~^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 1704, in _get_outputs
+[ERR]     yield from self._retrieve()
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 1806, in _retrieve
+[ERR]     self._raise_error_fast()
+[ERR]     ~~~~~~~~~~~~~~~~~~~~~~^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 1885, in _raise_error_fast
+[ERR]     error_job.get_result(self.timeout)
+[ERR]     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 780, in get_result
+[ERR]     return self._return_or_raise()
+[ERR]            ~~~~~~~~~~~~~~~~~~~~~^^
+[ERR]   File "/usr/local/lib/python3.13/dist-packages/joblib/parallel.py", line 795, in _return_or_raise
+[ERR]     raise self._result
+[ERR] ValueError: Invalid parameter 'weights' for estimator Pipeline(steps=[('sc', StandardScaler()), ('est', KNeighborsClassifier())]). Valid parameters are: ['memory', 'steps', 'transform_input', 'verbose'].
+DIAGNOSIS:
+**Root cause** – `RandomizedSearchCV` receives a `Pipeline` (e.g., `StandardScaler → KNeighborsClassifier`) but the hyper‑parameter grid uses the raw estimator names (`"n_neighbors"`, `"weights"`). Pipelines expose inner‑estimator params with the `est__` prefix, so the search tries to set `"weights"` on the whole pipeline and raises *ValueError: Invalid parameter 'weights'*.
+
+**Exact fix** – Update `param_grid` (and any other grids) to use the pipeline prefix:
+
+```python
+def param_grid(name, task):
+    prefix = "est__"          # pipeline step name
+    if task == "reg":
+        if name == "KNN":
+            return {f"{prefix}n_neighbors": [3,5,7],
+                    f"{prefix}weights": ["uniform","distance"]}
+        if name == "SVM":
+            return {f"{prefix}C": [0.1,1,10
 

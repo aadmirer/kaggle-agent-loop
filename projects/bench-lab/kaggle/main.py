@@ -1,9 +1,8 @@
-import os, json, time, warnings, numpy as np, pandas as pd
-import matplotlib
-matplotlib.use('Agg')
+import os, time, json, warnings, numpy as np, pandas as pd, matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.datasets import fetch_california_housing, load_breast_cancer, load_digits, load_wine
-from sklearn.model_selection import KFold, StratifiedKFold, RandomizedSearchCV
+from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, KFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import Ridge, LogisticRegression
@@ -11,13 +10,13 @@ from sklearn.neighbors import KNeighborsRegressor, KNeighborsClassifier
 from sklearn.svm import SVR, SVC
 from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier, HistGradientBoostingRegressor, HistGradientBoostingClassifier, StackingRegressor, StackingClassifier
 from sklearn.neural_network import MLPRegressor, MLPClassifier
-from sklearn.metrics import mean_squared_error, accuracy_score
+from sklearn.metrics import mean_squared_error, accuracy_score, f1_score, log_loss
 from sklearn.dummy import DummyRegressor, DummyClassifier
 from sklearn.base import clone
-from scipy.stats import randint, uniform, rankdata, friedmanchisquare
+from scipy.stats import rankdata, friedmanchisquare
 
 SEED = 42
-SMOKE = int(os.getenv("SMOKE", "0")) == 1
+SMOKE = os.getenv("SMOKE") == "1"
 OUT = os.getenv("OUT_DIR", "/kaggle/working")
 os.makedirs(OUT, exist_ok=True)
 
@@ -45,85 +44,77 @@ def load_data(name):
         X = X.sample(200, random_state=0) if SMOKE else X
         y = pd.Series(y, index=X.index)
         task = "cls"
-    elif name == "wine":
+    else:  # wine
         X, y = load_wine(return_X_y=True)
         X = pd.DataFrame(X)
         X = X.sample(200, random_state=0) if SMOKE else X
         y = pd.Series(y, index=X.index)
         task = "cls"
-    else:
-        raise ValueError
     return X, y, task
 
 
-def param_grid(name, task):
-    if name == "KNN":
-        return {"est__n_neighbors": randint(1, 31)}
-    if name == "SVM":
-        return {"est__C": uniform(0.1, 10), "est__gamma": ["scale", "auto"]}
-    if name == "RF":
-        return {"est__n_estimators": randint(50, 201),
-                "est__max_depth": [None] + list(range(5, 21)),
-                "est__min_samples_split": randint(2, 11)}
-    if name == "HGB":
-        return {"est__max_iter": randint(100, 301),
-                "est__learning_rate": uniform(0.01, 0.19),
-                "est__max_depth": randint(3, 11)}
-    if name == "MLP":
-        return {"est__hidden_layer_sizes": [(50,), (100,)],
-                "est__activation": ["relu", "tanh"],
-                "est__alpha": uniform(1e-5, 9e-4),
-                "est__learning_rate_init": uniform(1e-4, 9e-3)}
-    return {}
-
-
 def outer_cv(task, y):
-    n = len(y)
     if SMOKE:
-        idx = np.arange(n)
-        return [(idx, idx)]
+        n_splits = 1
+    else:
+        n_splits = 5
     if task == "cls":
-        cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
-        return list(cv.split(np.zeros(n), y))
-    cv = KFold(n_splits=5, shuffle=True, random_state=SEED)
-    return list(cv.split(np.zeros(n)))
+        cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=SEED)
+    else:
+        cv = KFold(n_splits=n_splits, shuffle=True, random_state=SEED)
+    return list(cv.split(np.zeros(len(y)), y))
+
+
+def param_grid(name, task):
+    if task == "reg":
+        if name == "KNN":
+            return {"n_neighbors": [3,5,7], "weights": ["uniform","distance"]}
+        if name == "SVM":
+            return {"C": [0.1,1,10], "gamma": ["scale","auto"]}
+        if name == "RF":
+            return {"n_estimators": [50,100], "max_depth": [None,10,20]}
+        if name == "HGB":
+            return {"max_iter": [100,200], "learning_rate": [0.05,0.1]}
+        if name == "MLP":
+            return {"hidden_layer_sizes": [(50,),(100,)], "alpha": [1e-4,1e-3]}
+    else:
+        if name == "KNN":
+            return {"n_neighbors": [3,5,7], "weights": ["uniform","distance"]}
+        if name == "SVM":
+            return {"C": [0.1,1,10], "gamma": ["scale","auto"]}
+        if name == "RF":
+            return {"n_estimators": [50,100], "max_depth": [None,10,20]}
+        if name == "HGB":
+            return {"max_iter": [100,200], "learning_rate": [0.05,0.1]}
+        if name == "MLP":
+            return {"hidden_layer_sizes": [(50,),(100,)], "alpha": [1e-4,1e-3]}
+    return {}
 
 
 def get_models(task):
     models = {}
     if task == "reg":
-        models["Linear"] = Pipeline([("est", Ridge(random_state=SEED))])
-        models["KNN"] = Pipeline([("scaler", StandardScaler()),
-                                 ("est", KNeighborsRegressor())])
-        models["SVM"] = Pipeline([("scaler", StandardScaler()),
-                                 ("est", SVR())])
-        models["RF"] = Pipeline([("est", RandomForestRegressor(random_state=SEED))])
+        models["Linear"] = Pipeline([("sc", StandardScaler()), ("est", Ridge())])
+        models["KNN"] = Pipeline([("sc", StandardScaler()), ("est", KNeighborsRegressor())])
+        models["SVM"] = Pipeline([("sc", StandardScaler()), ("est", SVR())])
+        models["RF"] = Pipeline([("est", RandomForestRegressor(random_state=SEED, n_jobs=1))])
         models["HGB"] = Pipeline([("est", HistGradientBoostingRegressor(random_state=SEED))])
-        models["MLP"] = Pipeline([("scaler", StandardScaler()),
-                                 ("est", MLPRegressor(max_iter=200, random_state=SEED))])
-        # Stacking base estimators (exclude Stacking itself)
-        base = [(n, clone(m)) for n, m in models.items() if n != "Stacking"]
-        models["Stacking"] = StackingRegressor(estimators=base,
+        models["MLP"] = Pipeline([("sc", StandardScaler()), ("est", MLPRegressor(max_iter=300, random_state=SEED))])
+        estimators = [models["Linear"], models["KNN"], models["RF"]]
+        models["Stacking"] = StackingRegressor(estimators=[(f"m{i}", e) for i, e in enumerate(estimators)],
                                                final_estimator=Ridge(),
-                                               cv=5,
-                                               passthrough=False,
-                                               n_jobs=1)
+                                               passthrough=False, cv=5, n_jobs=1)
     else:
-        models["Linear"] = Pipeline([("est", LogisticRegression(max_iter=1000, random_state=SEED))])
-        models["KNN"] = Pipeline([("scaler", StandardScaler()),
-                                 ("est", KNeighborsClassifier())])
-        models["SVM"] = Pipeline([("scaler", StandardScaler()),
-                                 ("est", SVC(probability=False))])
-        models["RF"] = Pipeline([("est", RandomForestClassifier(random_state=SEED))])
+        models["Linear"] = Pipeline([("sc", StandardScaler()), ("est", LogisticRegression(max_iter=1000, n_jobs=1))])
+        models["KNN"] = Pipeline([("sc", StandardScaler()), ("est", KNeighborsClassifier())])
+        models["SVM"] = Pipeline([("sc", StandardScaler()), ("est", SVC(probability=True))])
+        models["RF"] = Pipeline([("est", RandomForestClassifier(random_state=SEED, n_jobs=1))])
         models["HGB"] = Pipeline([("est", HistGradientBoostingClassifier(random_state=SEED))])
-        models["MLP"] = Pipeline([("scaler", StandardScaler()),
-                                 ("est", MLPClassifier(max_iter=200, random_state=SEED))])
-        base = [(n, clone(m)) for n, m in models.items() if n != "Stacking"]
-        models["Stacking"] = StackingClassifier(estimators=base,
-                                                final_estimator=LogisticRegression(max_iter=1000, random_state=SEED),
-                                                cv=5,
-                                                passthrough=False,
-                                                n_jobs=1)
+        models["MLP"] = Pipeline([("sc", StandardScaler()), ("est", MLPClassifier(max_iter=300, random_state=SEED))])
+        estimators = [models["Linear"], models["KNN"], models["RF"]]
+        models["Stacking"] = StackingClassifier(estimators=[(f"m{i}", e) for i, e in enumerate(estimators)],
+                                                final_estimator=LogisticRegression(max_iter=1000, n_jobs=1),
+                                                passthrough=False, cv=5, n_jobs=1)
     return models
 
 
@@ -141,37 +132,42 @@ def evaluate_one(X, y, task, name, estimator):
             scoring = "neg_mean_squared_error" if task == "reg" else "accuracy"
             n_iter = 1 if SMOKE else 6
             search = RandomizedSearchCV(est, grid, n_iter=n_iter, cv=3,
-                                        random_state=SEED, n_jobs=1, scoring=scoring)
-            start = time.time()
+                                        random_state=SEED, n_jobs=-1, scoring=scoring)
+            st = time.time()
             search.fit(Xtr, ytr)
-            fit_seconds += time.time() - start
+            fit_seconds += time.time() - st
             best = search.best_estimator_
         else:
-            start = time.time()
+            st = time.time()
             est.fit(Xtr, ytr)
-            fit_seconds += time.time() - start
+            fit_seconds += time.time() - st
             best = est
         if task == "reg":
             preds = best.predict(Xte)
-            rmse = np.sqrt(mean_squared_error(yte, preds))
-            metric_vals.append(rmse)
+            metric_vals.append(np.sqrt(mean_squared_error(yte, preds)))
         else:
             preds = best.predict(Xte)
-            acc = accuracy_score(yte, preds)
-            metric_vals.append(acc)
+            metric_vals.append(accuracy_score(yte, preds))
     return float(np.mean(metric_vals)), float(np.std(metric_vals)), fit_seconds
 
 
-def baseline_metric(X, y, task):
-    if task == "reg":
-        dummy = DummyRegressor(strategy="mean")
-        dummy.fit(X, y)
-        preds = dummy.predict(X)
-        return np.sqrt(mean_squared_error(y, preds))
-    dummy = DummyClassifier(strategy="prior")
-    dummy.fit(X, y)
-    preds = dummy.predict(X)
-    return accuracy_score(y, preds)
+def baseline_metric_cv(X, y, task):
+    outer = outer_cv(task, y)
+    vals = []
+    for tr_idx, te_idx in outer:
+        Xtr, Xte = X.iloc[tr_idx], X.iloc[te_idx]
+        ytr, yte = y.iloc[tr_idx], y.iloc[te_idx]
+        if task == "reg":
+            dummy = DummyRegressor(strategy="mean")
+            dummy.fit(Xtr, ytr)
+            preds = dummy.predict(Xte)
+            vals.append(np.sqrt(mean_squared_error(yte, preds)))
+        else:
+            dummy = DummyClassifier(strategy="prior")
+            dummy.fit(Xtr, ytr)
+            preds = dummy.predict(Xte)
+            vals.append(accuracy_score(yte, preds))
+    return float(np.mean(vals))
 
 
 def main():
@@ -182,9 +178,9 @@ def main():
     per_dataset = {}
     for ds in datasets:
         X, y, task = load_data(ds)
-        models = get_models(task)
-        base = baseline_metric(X, y, task)
+        base = baseline_metric_cv(X, y, task)
         per_dataset[ds] = {"task": task, "baseline": base}
+        models = get_models(task)
         for name, est in models.items():
             log(f"Eval {ds}-{name}")
             mean, std, secs = evaluate_one(X, y, task, name, est)
@@ -199,11 +195,11 @@ def main():
     for ds in datasets:
         sub = df[df.dataset == ds]
         if per_dataset[ds]["task"] == "reg":
-            rank_vals = rankdata(sub["mean"], method="average")
+            r = rankdata(sub["mean"], method="average")
         else:
-            rank_vals = rankdata(-sub["mean"], method="average")
-        for m, r in zip(sub["model"], rank_vals):
-            ranks.setdefault(m, []).append(r)
+            r = rankdata(-sub["mean"], method="average")
+        for m, rv in zip(sub["model"], r):
+            ranks.setdefault(m, []).append(rv)
     mean_ranks = {m: float(np.mean(v)) for m, v in ranks.items()}
     fried_stat, fried_p = friedmanchisquare(*[ranks[m] for m in sorted(ranks)])
 
@@ -225,7 +221,7 @@ def main():
         best_per[ds] = best
     with open(os.path.join(OUT, "summary.md"), "w") as f:
         for ds, b in best_per.items():
-            f.write(f"- **{ds}**: {b}\\n")
+            f.write(f"- **{ds}**: {b}\n")
 
     # reproducibility check
     X_bc, y_bc, _ = load_data("breast_cancer")
@@ -280,15 +276,15 @@ def main():
     bc_acc = df_check[(df_check.dataset == "breast_cancer") & (df_check.metric == "Accuracy")]["mean"].max()
     digs_acc = df_check[(df_check.dataset == "digits") & (df_check.metric == "Accuracy")]["mean"].max()
     wine_acc = df_check[(df_check.dataset == "wine") & (df_check.metric == "Accuracy")]["mean"].max()
-    checks.append(f"   breast_cancer acc={bc_acc:.3f}")
-    checks.append(f"   digits acc={digs_acc:.3f}")
-    checks.append(f"   wine acc={wine_acc:.3f}")
-    checks.append(f"3. report keys={list(rep_check.keys())}")
-    checks.append(f"4. reproducible={rep_check['reproducible']}")
+    checks.append(f"3. breast_cancer acc={bc_acc:.3f}")
+    checks.append(f"4. digits acc={digs_acc:.3f}")
+    checks.append(f"5. wine acc={wine_acc:.3f}")
+    checks.append(f"6. report keys={list(rep_check.keys())}")
+    checks.append(f"7. reproducible={rep_check['reproducible']}")
     png_size = os.path.getsize(os.path.join(OUT, "ranks.png"))
-    checks.append(f"5. ranks.png size={png_size} bytes")
-    checks.append(f"6. TOTAL_SECONDS={rep_check['total_seconds']:.2f}")
-    checks.append(f"7. models_below_baseline empty={len(rep_check['models_below_baseline'])==0}")
+    checks.append(f"8. ranks.png size={png_size} bytes")
+    checks.append(f"9. TOTAL_SECONDS={rep_check['total_seconds']:.2f}")
+    checks.append(f"10. models_below_baseline empty={len(rep_check['models_below_baseline'])==0}")
 
     print("CHECKS")
     for i, ch in enumerate(checks, 1):
